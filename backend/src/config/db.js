@@ -1,11 +1,15 @@
+import { attachDatabasePool } from '@vercel/functions';
 import pg from 'pg';
 import { env } from './env.js';
 
+// TLS comes from the connection string (Neon URLs carry sslmode=require), so certificates are verified.
 export const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,
-  ssl: env.isProduction ? { rejectUnauthorized: false } : undefined,
   max: env.isProduction ? 5 : 10,
 });
+
+// On Vercel Fluid compute, lets idle connections close before an instance is suspended.
+if (process.env.VERCEL) attachDatabasePool(pool);
 
 export function query(text, params) {
   return pool.query(text, params);

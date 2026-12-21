@@ -16,3 +16,4 @@ frontend/blob-report/
 
 # Assignment brief and submission artifacts stay out of the repo
 /*.pdf
+.neon
