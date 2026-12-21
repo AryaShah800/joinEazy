@@ -1,4 +1,4 @@
-import { pool } from '../config/db.js';
+import { pool, withReadSnapshot } from '../config/db.js';
 import * as analytics from '../repositories/analyticsRepository.js';
 import { listForGroup } from '../repositories/assignmentRepository.js';
 import { findForUser, listAll } from '../repositories/groupRepository.js';
@@ -12,11 +12,11 @@ function cell(assignmentId, pair) {
 }
 
 export async function adminOverview() {
-  const [pairs, assignments, groups, students] = await Promise.all([
-    analytics.targetedPairs(pool),
-    analytics.assignmentHeaders(pool),
-    listAll(pool),
-    analytics.studentsWithGroups(pool),
+  const [pairs, assignments, groups, students] = await withReadSnapshot(async (db) => [
+    await analytics.targetedPairs(db),
+    await analytics.assignmentHeaders(db),
+    await listAll(db),
+    await analytics.studentsWithGroups(db),
   ]);
 
   const pairIndex = new Map(pairs.map((p) => [`${p.assignmentId}:${p.groupId}`, p]));

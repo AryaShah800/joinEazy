@@ -24,10 +24,16 @@ export function errorHandler(err, req, res, _next) {
   if (err instanceof AppError) return send(res, err.status, err.code, err.message, err.details);
 
   if (err instanceof z.ZodError) {
-    return send(res, 400, 'VALIDATION_ERROR', 'Some fields are invalid.', z.flattenError(err).fieldErrors);
+    const { formErrors, fieldErrors } = z.flattenError(err);
+    const details = formErrors.length ? { ...fieldErrors, _form: formErrors } : fieldErrors;
+    return send(res, 400, 'VALIDATION_ERROR', formErrors[0] ?? 'Some fields are invalid.', details);
   }
 
   if (err.type === 'entity.parse.failed') return send(res, 400, 'BAD_REQUEST', 'Malformed JSON body.');
+  if (err.type === 'entity.too.large') return send(res, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.');
+  if (err.type === 'encoding.unsupported' || err.type === 'charset.unsupported') {
+    return send(res, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Unsupported request encoding.');
+  }
 
   const pg = PG_ERRORS[err.code];
   if (pg) {

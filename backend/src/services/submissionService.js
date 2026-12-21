@@ -1,15 +1,24 @@
 import { withTransaction } from '../config/db.js';
 import { conflict, notFound } from '../lib/errors.js';
-import { listForGroup } from '../repositories/assignmentRepository.js';
-import { findMembership } from '../repositories/groupRepository.js';
+import { listForGroup, lockByIdShared } from '../repositories/assignmentRepository.js';
+import { findMembership, lockGroupShared } from '../repositories/groupRepository.js';
 import * as submissions from '../repositories/submissionRepository.js';
 import { toStudentView } from './assignmentService.js';
 
 const STEP_ONE_REQUIRED = 'Confirm that your work is uploaded (step 1) before the final confirmation.';
 
+const NO_GROUP = 'Join or create a group before confirming a submission.';
+
+// Shared locks, always assignment then group, keep retargeting and membership changes
+// from interleaving with a submission; membership is re-read once the group is locked.
 async function loadContext(db, user, assignmentId) {
+  if (!(await lockByIdShared(db, assignmentId))) throw notFound('Assignment not found.');
+  const candidate = await findMembership(db, user.id);
+  if (!candidate) throw conflict(NO_GROUP);
+  await lockGroupShared(db, candidate.groupId);
   const membership = await findMembership(db, user.id);
-  if (!membership) throw conflict('Join or create a group before confirming a submission.');
+  if (membership?.groupId !== candidate.groupId) throw conflict('Your group changed. Refresh and try again.');
+
   const [row] = await listForGroup(db, { groupId: membership.groupId, userId: user.id, assignmentId });
   if (!row) throw notFound('Assignment not found.');
   return { groupId: membership.groupId };
@@ -17,6 +26,7 @@ async function loadContext(db, user, assignmentId) {
 
 async function view(db, user, assignmentId, groupId) {
   const [row] = await listForGroup(db, { groupId, userId: user.id, assignmentId });
+  if (!row) throw notFound('Assignment not found.');
   return toStudentView(row);
 }
 

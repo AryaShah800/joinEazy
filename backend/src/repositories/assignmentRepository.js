@@ -20,6 +20,11 @@ export async function lockById(db, id) {
   return rows.length > 0;
 }
 
+export async function lockByIdShared(db, id) {
+  const { rows } = await db.query('SELECT id FROM assignments WHERE id = $1 FOR SHARE', [id]);
+  return rows.length > 0;
+}
+
 export async function listWithCounts(db) {
   const { rows } = await db.query(`
     WITH ${TARGETS_CTE},

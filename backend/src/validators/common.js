@@ -8,6 +8,6 @@ export const studentCodeField = z
   .toUpperCase()
   .regex(/^[A-Z0-9-]{3,20}$/, 'Student ID must be 3–20 letters, digits or dashes.');
 
-export const uuidField = z.uuid('Invalid identifier.');
+export const uuidField = z.uuid('Invalid identifier.').transform((id) => id.toLowerCase());
 
 export const idParams = z.object({ id: uuidField });

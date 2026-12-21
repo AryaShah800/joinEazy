@@ -32,6 +32,10 @@ export async function lockGroup(db, groupId) {
   return rows.length > 0;
 }
 
+export async function lockGroupShared(db, groupId) {
+  await db.query('SELECT id FROM groups WHERE id = $1 FOR SHARE', [groupId]);
+}
+
 export async function findMembership(db, userId) {
   const { rows } = await db.query(
     'SELECT group_id AS "groupId", member_role AS "memberRole" FROM group_members WHERE user_id = $1',

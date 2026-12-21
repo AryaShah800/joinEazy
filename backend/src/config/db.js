@@ -11,10 +11,14 @@ export function query(text, params) {
   return pool.query(text, params);
 }
 
-export async function withTransaction(fn) {
+export function withReadSnapshot(fn) {
+  return withTransaction(fn, 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+}
+
+export async function withTransaction(fn, begin = 'BEGIN') {
   const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    await client.query(begin);
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
