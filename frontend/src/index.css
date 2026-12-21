@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-page: var(--color-slate-50);
+  --color-line: var(--color-slate-200);
+  --color-ink: var(--color-slate-900);
+  --color-muted: var(--color-slate-500);
+
+  --color-submitted: var(--color-emerald-600);
+  --color-pending: var(--color-amber-500);
+  --color-overdue: var(--color-rose-600);
+  --color-progress: var(--color-indigo-500);
+  --color-idle: var(--color-slate-300);
+
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-page text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  body {
+    @apply min-h-dvh font-sans text-sm;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-indigo-600;
+  }
+}

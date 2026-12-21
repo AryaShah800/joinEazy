@@ -1,0 +1,64 @@
+const BASE_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
+const TOKEN_KEY = 'joineazy.token'
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly details?: Record<string, string[] | undefined>
+
+  constructor(status: number, code: string, message: string, details?: Record<string, string[] | undefined>) {
+    super(message)
+    this.status = status
+    this.code = code
+    this.details = details
+  }
+
+  fieldError(field: string) {
+    return this.details?.[field]?.[0]
+  }
+}
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+let onUnauthorized: (() => void) | null = null
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler
+}
+
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+
+export async function apiFetch<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+  const token = tokenStore.get()
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.')
+  }
+
+  if (response.status === 204) return undefined as T
+
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = payload?.error
+    if (response.status === 401 && token) onUnauthorized?.()
+    throw new ApiError(
+      response.status,
+      error?.code ?? 'UNKNOWN_ERROR',
+      error?.message ?? `Request failed (${response.status}).`,
+      error?.details,
+    )
+  }
+  return payload as T
+}
