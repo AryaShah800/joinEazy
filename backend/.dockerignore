@@ -1,0 +1,12 @@
+node_modules
+tests
+coverage
+api
+scripts
+.vercel
+.env
+.env.*
+vitest.config.js
+vercel.json
+Dockerfile
+.dockerignore

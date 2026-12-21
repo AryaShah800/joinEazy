@@ -1,4 +1,5 @@
-const BASE_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
+// An unset or empty VITE_API_URL (the Docker build) means same-origin /api, which nginx or the Vite proxy forwards.
+const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 const TOKEN_KEY = 'joineazy.token'
 
 export class ApiError extends Error {

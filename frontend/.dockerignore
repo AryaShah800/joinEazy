@@ -1,0 +1,11 @@
+node_modules
+dist
+e2e
+playwright-report
+test-results
+.vercel
+.env
+.env.*
+vercel.json
+Dockerfile
+.dockerignore
