@@ -1,0 +1,54 @@
+import { z } from 'zod';
+import { uuidField } from './common.js';
+
+const fields = {
+  title: z.string().trim().min(3, 'Title must be at least 3 characters.').max(120),
+  description: z.string().trim().min(1, 'Add a description.').max(2000),
+  onedriveUrl: z
+    .string()
+    .trim()
+    .pipe(z.url('Enter a valid link.'))
+    .refine((url) => url.startsWith('https://'), 'The OneDrive link must start with https://'),
+  dueDate: z.iso.datetime({ offset: true, message: 'Due date must be an ISO date-time with a time-zone offset.' }),
+  targetType: z.enum(['ALL', 'SPECIFIC_GROUPS']),
+  groupIds: z
+    .array(uuidField)
+    .max(200)
+    .transform((ids) => [...new Set(ids)]),
+};
+
+const requireGroupsForSpecific = (data, ctx) => {
+  if (data.targetType === 'SPECIFIC_GROUPS' && !data.groupIds?.length) {
+    ctx.addIssue({ code: 'custom', path: ['groupIds'], message: 'Select at least one group.' });
+  }
+  if (data.groupIds !== undefined && data.targetType === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['targetType'], message: 'Send targetType together with groupIds.' });
+  }
+};
+
+export const createAssignmentSchema = z
+  .object({ ...fields, groupIds: fields.groupIds.optional() })
+  .superRefine(requireGroupsForSpecific);
+
+export const updateAssignmentSchema = z
+  .object({
+    title: fields.title.optional(),
+    description: fields.description.optional(),
+    onedriveUrl: fields.onedriveUrl.optional(),
+    dueDate: fields.dueDate.optional(),
+    targetType: fields.targetType.optional(),
+    groupIds: fields.groupIds.optional(),
+  })
+  .superRefine(requireGroupsForSpecific)
+  .refine((data) => Object.values(data).some((v) => v !== undefined), 'Send at least one field to update.');
+
+export const confirmSubmissionSchema = z.object({
+  notes: z
+    .string()
+    .trim()
+    .max(500, 'Notes can be at most 500 characters.')
+    .optional()
+    .transform((v) => v || undefined),
+});
+
+export const assignmentParams = z.object({ id: uuidField });
