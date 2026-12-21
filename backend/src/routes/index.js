@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { query } from '../config/db.js';
+import { authenticate } from '../middleware/authenticate.js';
 import { authRouter } from './auth.js';
+import { groupRouter } from './groups.js';
 
 export const apiRouter = Router();
 
@@ -14,3 +16,4 @@ apiRouter.get('/health', async (_req, res) => {
 });
 
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/groups', authenticate, groupRouter);

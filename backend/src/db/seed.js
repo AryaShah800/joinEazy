@@ -95,12 +95,12 @@ function buildSubmissions(now) {
   ];
 }
 
+let passwordHashes;
+
 export async function seed({ reset = false, silent = false } = {}) {
   const now = Date.now();
-  const [profHash, studentHash] = await Promise.all([
-    bcrypt.hash('Prof@1234', 10),
-    bcrypt.hash('Student@1234', 10),
-  ]);
+  passwordHashes ??= Promise.all([bcrypt.hash('Prof@1234', 10), bcrypt.hash('Student@1234', 10)]);
+  const [profHash, studentHash] = await passwordHashes;
 
   await withTransaction(async (client) => {
     if (reset) {
