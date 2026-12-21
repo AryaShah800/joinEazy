@@ -1,0 +1,44 @@
+import { z } from 'zod';
+import { AppError } from '../lib/errors.js';
+
+const CONSTRAINT_MESSAGES = {
+  users_email_key: 'An account with this email already exists.',
+  users_student_code_key: 'This student ID is already registered.',
+  groups_name_ci_key: 'A group with this name already exists.',
+  group_members_one_group_per_user: 'This student is already in a group.',
+  group_members_pkey: 'This student is already a member of this group.',
+};
+
+const PG_ERRORS = {
+  23505: [409, 'CONFLICT', 'A record with these details already exists.'],
+  23503: [400, 'BAD_REQUEST', 'A referenced record does not exist.'],
+  '22P02': [400, 'BAD_REQUEST', 'Invalid identifier format.'],
+  23514: [400, 'BAD_REQUEST', 'The data violates a validation rule.'],
+};
+
+function send(res, status, code, message, details) {
+  res.status(status).json({ error: details ? { code, message, details } : { code, message } });
+}
+
+export function errorHandler(err, req, res, _next) {
+  if (err instanceof AppError) return send(res, err.status, err.code, err.message, err.details);
+
+  if (err instanceof z.ZodError) {
+    return send(res, 400, 'VALIDATION_ERROR', 'Some fields are invalid.', z.flattenError(err).fieldErrors);
+  }
+
+  if (err.type === 'entity.parse.failed') return send(res, 400, 'BAD_REQUEST', 'Malformed JSON body.');
+
+  const pg = PG_ERRORS[err.code];
+  if (pg) {
+    const [status, code, fallback] = pg;
+    return send(res, status, code, CONSTRAINT_MESSAGES[err.constraint] ?? fallback);
+  }
+
+  console.error(err);
+  return send(res, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again.');
+}
+
+export function notFoundHandler(req, res) {
+  send(res, 404, 'NOT_FOUND', `Route ${req.method} ${req.path} not found.`);
+}

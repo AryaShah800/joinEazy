@@ -1,0 +1,144 @@
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { pool } from '../src/config/db.js';
+import { authenticate } from '../src/middleware/authenticate.js';
+import { errorHandler } from '../src/middleware/errorHandler.js';
+import { requireRole } from '../src/middleware/requireRole.js';
+import { api, bearer, loginAs } from './helpers/api.js';
+import { resetDatabase } from './helpers/db.js';
+
+const newStudent = {
+  fullName: 'Ishaan Verma',
+  email: 'ishaan@joineazy.edu',
+  studentCode: 'st-201',
+  password: 'Secure@123',
+};
+
+beforeAll(() => resetDatabase());
+afterAll(() => pool.end());
+
+describe('auth', () => {
+  it('reports health with a live database', async () => {
+    const res = await api().get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok', db: 'connected' });
+  });
+
+  it('registers a student and returns a token', async () => {
+    const res = await api().post('/api/auth/register').send(newStudent);
+    expect(res.status).toBe(201);
+    expect(res.body.token).toEqual(expect.any(String));
+    expect(res.body.user).toMatchObject({
+      fullName: 'Ishaan Verma',
+      email: 'ishaan@joineazy.edu',
+      studentCode: 'ST-201',
+      role: 'STUDENT',
+    });
+    expect(res.body.user.passwordHash).toBeUndefined();
+  });
+
+  it('ignores a role field so nobody can self-register as admin', async () => {
+    const res = await api()
+      .post('/api/auth/register')
+      .send({ ...newStudent, email: 'sneaky@joineazy.edu', studentCode: 'ST-202', role: 'ADMIN' });
+    expect(res.status).toBe(201);
+    expect(res.body.user.role).toBe('STUDENT');
+  });
+
+  it('rejects a duplicate email with 409 in the error shape', async () => {
+    const res = await api()
+      .post('/api/auth/register')
+      .send({ ...newStudent, email: ' Ishaan@JoinEazy.edu ', studentCode: 'ST-203' });
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({
+      error: { code: 'CONFLICT', message: 'An account with this email already exists.' },
+    });
+  });
+
+  it('rejects a duplicate student ID with 409', async () => {
+    const res = await api()
+      .post('/api/auth/register')
+      .send({ ...newStudent, email: 'other@joineazy.edu', studentCode: 'ST-101' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toBe('This student ID is already registered.');
+  });
+
+  it('returns field-level details for invalid input', async () => {
+    const res = await api().post('/api/auth/register').send({ email: 'nope', password: 'short' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(Object.keys(res.body.error.details)).toEqual(
+      expect.arrayContaining(['fullName', 'email', 'studentCode', 'password']),
+    );
+  });
+
+  it('logs in with a case-insensitive, trimmed email', async () => {
+    const res = await api()
+      .post('/api/auth/login')
+      .send({ email: '  Aarav@JoinEazy.EDU ', password: 'Student@1234' });
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ email: 'aarav@joineazy.edu', role: 'STUDENT', studentCode: 'ST-101' });
+  });
+
+  it('rejects a wrong password with a generic 401', async () => {
+    const res = await api().post('/api/auth/login').send({ email: 'aarav@joineazy.edu', password: 'wrong-pass' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toEqual({ code: 'UNAUTHORIZED', message: 'Invalid email or password.' });
+  });
+
+  it('returns the current user from /auth/me', async () => {
+    const token = await loginAs('prof@joineazy.edu');
+    const res = await api().get('/api/auth/me').set(bearer(token));
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ email: 'prof@joineazy.edu', role: 'ADMIN', studentCode: null });
+  });
+
+  it('rejects missing, malformed and expired tokens with 401', async () => {
+    expect((await api().get('/api/auth/me')).status).toBe(401);
+    expect((await api().get('/api/auth/me').set(bearer('garbage'))).status).toBe(401);
+    const expired = jwt.sign(
+      { sub: '00000000-0000-4000-8000-000000000101', role: 'STUDENT', email: 'aarav@joineazy.edu' },
+      process.env.JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: -10 },
+    );
+    const res = await api().get('/api/auth/me').set(bearer(expired));
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('rejects a token signed with another secret', async () => {
+    const forged = jwt.sign({ sub: 'x', role: 'ADMIN', email: 'x@y.z' }, 'another-secret-another-secret-another', {
+      algorithm: 'HS256',
+    });
+    expect((await api().get('/api/auth/me').set(bearer(forged))).status).toBe(401);
+  });
+
+  it('answers unknown API routes with a 404 in the error shape', async () => {
+    const res = await api().get('/api/nope');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('rejects malformed JSON with 400', async () => {
+    const res = await api().post('/api/auth/login').set('Content-Type', 'application/json').send('{"email":');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+  });
+});
+
+describe('requireRole', () => {
+  const guarded = express()
+    .get('/admin-only', authenticate, requireRole('ADMIN'), (_req, res) => res.json({ ok: true }))
+    .use(errorHandler);
+
+  it('lets the right role through and blocks the other with 403', async () => {
+    const studentToken = await loginAs('aarav@joineazy.edu');
+    const adminToken = await loginAs('prof@joineazy.edu');
+    const denied = await request(guarded).get('/admin-only').set(bearer(studentToken));
+    expect(denied.status).toBe(403);
+    expect(denied.body.error.code).toBe('FORBIDDEN');
+    expect((await request(guarded).get('/admin-only').set(bearer(adminToken))).status).toBe(200);
+  });
+});
