@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils'
 
 type CompletionRow = AdminOverview['completionByAssignment'][number]
 
-const INDIGO = '#6366f1'
+// Completion is the "submitted" share, so it wears the submitted green used across the app.
+const SUBMITTED_GREEN = '#059669'
 const TRACK = '#f1f5f9'
 const AXIS_INK = '#64748b'
 const ROW_HEIGHT = 44
@@ -76,8 +77,8 @@ export function CompletionByAssignmentChart({ rows, compact }: { rows: Completio
             axisLine={false}
             tickLine={false}
           />
-          <Tooltip content={CompletionTooltip} cursor={{ fill: 'rgba(99,102,241,0.06)' }} isAnimationActive={false} />
-          <Bar dataKey="plotted" fill={INDIGO} radius={[0, 4, 4, 0]} background={{ fill: TRACK, radius: 4 }} maxBarSize={16} isAnimationActive={false}>
+          <Tooltip content={CompletionTooltip} cursor={{ fill: 'rgba(5,150,105,0.06)' }} isAnimationActive={false} />
+          <Bar dataKey="plotted" fill={SUBMITTED_GREEN} radius={[0, 4, 4, 0]} background={{ fill: TRACK, radius: 4 }} maxBarSize={16} isAnimationActive={false}>
             <LabelList dataKey="ratio" content={RatioLabel} />
           </Bar>
         </BarChart>
@@ -87,41 +88,73 @@ export function CompletionByAssignmentChart({ rows, compact }: { rows: Completio
 }
 
 const BREAKDOWN = [
-  { key: 'submitted', label: 'Submitted', block: 'bg-submitted', text: 'text-white' },
-  { key: 'acknowledged', label: 'Awaiting confirmation', block: 'bg-progress', text: 'text-white' },
-  { key: 'pending', label: 'Pending', block: 'bg-pending', text: 'text-slate-900' },
-  { key: 'overdue', label: 'Overdue', block: 'bg-overdue', text: 'text-white' },
+  { key: 'submitted', label: 'Submitted', fill: '#059669', ink: '#ffffff', swatch: 'bg-submitted' },
+  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#6366f1', ink: '#ffffff', swatch: 'bg-progress' },
+  { key: 'pending', label: 'Pending', fill: '#f59e0b', ink: '#0f172a', swatch: 'bg-pending' },
+  { key: 'overdue', label: 'Overdue', fill: '#e11d48', ink: '#ffffff', swatch: 'bg-overdue' },
 ] as const
 
-// One whole (every targeted group × assignment pair) split into its states: a tall segmented bar reads truer than a donut.
+type BreakdownKey = (typeof BREAKDOWN)[number]['key']
+
+// Share printed inside each block at its leading edge; a block too narrow for it prints none (the legend has the count).
+function ShareLabel({ x, y, width, height, value, ink }: { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown; ink: string }) {
+  if (Number(width ?? 0) < 40) return null
+  return (
+    <text x={Number(x) + 8} y={Number(y) + Number(height) / 2} dy={4} fill={ink} fontSize={11} fontWeight={500} fontFamily="JetBrains Mono Variable, monospace">
+      {String(value ?? '')}
+    </text>
+  )
+}
+
+function BreakdownTooltip({ active, payload, total }: TooltipContentProps & { total: number }) {
+  const item = active ? payload?.[0] : undefined
+  if (!item) return null
+  const meta = BREAKDOWN.find((b) => b.key === item.dataKey)
+  const value = Number(item.value ?? 0)
+  return (
+    <div className="rounded-lg border border-line bg-white px-3 py-2 text-xs shadow-md">
+      <p className="font-medium text-ink">{meta?.label}</p>
+      <p className="mt-0.5 text-slate-600">
+        <span className="font-mono">
+          {value}/{total}
+        </span>{' '}
+        pairs, <span className="font-mono">{Math.round((value / total) * 100)}%</span>
+      </p>
+    </div>
+  )
+}
+
+// One whole (every targeted group × assignment pair) split into its states. A tall segmented bar reads truer than a
+// donut: one stacked Recharts row, each part its own block, separated by a 2px surface gap.
 export function StatusBreakdownBar({ breakdown }: { breakdown: AdminOverview['statusBreakdown'] }) {
   const total = BREAKDOWN.reduce((sum, b) => sum + breakdown[b.key], 0)
   if (total === 0) return <div className="h-7 rounded bg-slate-100" aria-label="No targeted work yet" role="img" />
-  const parts = BREAKDOWN.map((b) => ({ ...b, value: breakdown[b.key], share: Math.round((breakdown[b.key] / total) * 100) }))
-  const summary = parts.map((p) => `${p.label} ${p.value} (${p.share}%)`).join(', ')
+  const share = (key: BreakdownKey) => Math.round((breakdown[key] / total) * 100)
+  const row = { ...breakdown, ...Object.fromEntries(BREAKDOWN.map((b) => [`${b.key}Share`, `${share(b.key)}%`])) }
+  const summary = BREAKDOWN.map((b) => `${b.label} ${breakdown[b.key]} (${share(b.key)}%)`).join(', ')
 
   return (
     <div>
-      <div className="flex h-7 gap-0.5" role="img" aria-label={`${total} group submissions: ${summary}`}>
-        {parts
-          .filter((p) => p.value > 0)
-          .map((p) => (
-            <div
-              key={p.key}
-              title={`${p.label}: ${p.value} of ${total} (${p.share}%)`}
-              style={{ flexGrow: p.value }}
-              className={cn('flex min-w-0 basis-0 items-center rounded px-2 font-mono text-xs font-medium', p.block, p.text)}
-            >
-              {p.share >= 12 && <span className="truncate">{p.share}%</span>}
-            </div>
-          ))}
+      <div className="h-7" role="img" aria-label={`${total} group submissions: ${summary}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={[row]} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap={0}>
+            <XAxis type="number" domain={[0, total]} hide />
+            <YAxis type="category" hide />
+            <Tooltip content={(props) => <BreakdownTooltip {...props} total={total} />} shared={false} cursor={false} isAnimationActive={false} />
+            {BREAKDOWN.filter((b) => breakdown[b.key] > 0).map((b) => (
+              <Bar key={b.key} dataKey={b.key} stackId="whole" fill={b.fill} radius={4} stroke="#ffffff" strokeWidth={2} isAnimationActive={false}>
+                <LabelList dataKey={`${b.key}Share`} content={(props) => <ShareLabel {...props} ink={b.ink} />} />
+              </Bar>
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-2">
-            <span className={cn('size-2.5 shrink-0 rounded-sm', p.block)} aria-hidden />
-            <span className="truncate text-slate-600">{p.label}</span>
-            <span className="ml-auto font-mono text-ink">{p.value}</span>
+        {BREAKDOWN.map((b) => (
+          <li key={b.key} className="flex items-center gap-2">
+            <span className={cn('size-2.5 shrink-0 rounded-sm', b.swatch)} aria-hidden />
+            <span className="truncate text-slate-600">{b.label}</span>
+            <span className="ml-auto font-mono text-ink">{breakdown[b.key]}</span>
           </li>
         ))}
       </ul>

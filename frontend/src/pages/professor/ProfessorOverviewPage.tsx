@@ -116,11 +116,11 @@ function Dashboard({ overview }: { overview: AdminOverview }) {
           </Button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-120 text-sm">
+          <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="px-5 py-2.5 font-medium">Assignment</th>
-                <th className="px-5 py-2.5 font-medium">Due</th>
+                <th className="hidden px-5 py-2.5 font-medium sm:table-cell">Due</th>
                 <th className="px-5 py-2.5 text-right font-medium">Submitted</th>
                 <th className="px-5 py-2.5 text-right font-medium">Rate</th>
               </tr>
@@ -133,7 +133,7 @@ function Dashboard({ overview }: { overview: AdminOverview }) {
                       {row.title}
                     </Link>
                   </td>
-                  <td className="px-5 py-3 font-mono text-xs text-slate-600 tabular-nums">{formatShortDate(row.dueDate)}</td>
+                  <td className="hidden px-5 py-3 font-mono text-xs text-slate-600 tabular-nums sm:table-cell">{formatShortDate(row.dueDate)}</td>
                   <td className="px-5 py-3 text-right font-mono tabular-nums">
                     {row.submitted}/{row.targeted}
                   </td>

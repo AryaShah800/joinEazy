@@ -35,12 +35,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => signOut())
   }, [signOut])
 
-  const accept = useCallback((result: { token: string; user: User }) => {
-    tokenStore.set(result.token)
-    setUser(result.user)
-    setStatus('authenticated')
-    return result.user
-  }, [])
+  // Query keys aren't scoped by user, so a new identity must never inherit the previous one's cache.
+  const accept = useCallback(
+    (result: { token: string; user: User }) => {
+      queryClient.clear()
+      tokenStore.set(result.token)
+      setUser(result.user)
+      setStatus('authenticated')
+      return result.user
+    },
+    [queryClient],
+  )
 
   const value = useMemo<AuthContextValue>(
     () => ({
