@@ -4,7 +4,10 @@ import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { Placeholder } from '@/pages/Placeholder'
+import { AssignmentDetailPage } from '@/pages/professor/AssignmentDetailPage'
+import { ProfessorAssignmentsPage } from '@/pages/professor/ProfessorAssignmentsPage'
+import { ProfessorOverviewPage } from '@/pages/professor/ProfessorOverviewPage'
+import { TrackingPage } from '@/pages/professor/TrackingPage'
 import { GroupPage } from '@/pages/student/GroupPage'
 import { StudentAssignmentsPage } from '@/pages/student/StudentAssignmentsPage'
 import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage'
@@ -39,10 +42,10 @@ const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <Placeholder title="Overview" /> },
-          { path: 'assignments', element: <Placeholder title="Assignments" /> },
-          { path: 'assignments/:id', element: <Placeholder title="Assignment" /> },
-          { path: 'tracking', element: <Placeholder title="Submission tracking" /> },
+          { index: true, element: <ProfessorOverviewPage /> },
+          { path: 'assignments', element: <ProfessorAssignmentsPage /> },
+          { path: 'assignments/:id', element: <AssignmentDetailPage /> },
+          { path: 'tracking', element: <TrackingPage /> },
         ],
       },
     ],
