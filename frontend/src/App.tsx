@@ -5,6 +5,9 @@ import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { Placeholder } from '@/pages/Placeholder'
+import { GroupPage } from '@/pages/student/GroupPage'
+import { StudentAssignmentsPage } from '@/pages/student/StudentAssignmentsPage'
+import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage'
 
 const router = createBrowserRouter([
   { path: '/', element: <HomeRedirect /> },
@@ -22,9 +25,9 @@ const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <Placeholder title="Overview" /> },
-          { path: 'assignments', element: <Placeholder title="Assignments" /> },
-          { path: 'group', element: <Placeholder title="My group" /> },
+          { index: true, element: <StudentDashboardPage /> },
+          { path: 'assignments', element: <StudentAssignmentsPage /> },
+          { path: 'group', element: <GroupPage /> },
         ],
       },
     ],
