@@ -5,6 +5,8 @@ student ID, open each assignment's OneDrive folder, and confirm their group's su
 **Professors** publish assignments to every student or to chosen groups and track, group by group and student by
 student, who has confirmed what.
 
+> Built as a task submission for Joineazy (Task 1); not an official Joineazy product.
+
 | | |
 |---|---|
 | **Live app** | https://joineazy-seven.vercel.app |
@@ -249,7 +251,7 @@ The API validates its environment at startup and exits with a readable message i
 ### Tests
 
 ```bash
-cd backend && npm test        # 78 Vitest + supertest integration tests against a real Postgres (joineazy_test)
+cd backend && npm test        # 80 Vitest + supertest integration tests against a real Postgres (joineazy_test)
 cd frontend && npm run test:e2e   # 24 Playwright tests (12 at 1440×900, 12 at 390×844) against the Docker stack
 ```
 
