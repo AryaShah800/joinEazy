@@ -66,7 +66,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Create your student account" subtitle="You’ll use your student ID to join your group.">
+    <AuthLayout title="Create a student account" subtitle="You’ll use your student ID to join your group.">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Full name" error={errors.fullName}>
           {(props) => <Input {...props} autoComplete="name" value={input.fullName} onChange={set('fullName')} />}
@@ -102,7 +102,7 @@ export function RegisterPage() {
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         Already registered?{' '}
         <Link to="/login" className="font-medium text-indigo-600 hover:underline">
           Sign in

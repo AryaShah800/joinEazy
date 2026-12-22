@@ -1,16 +1,19 @@
+import { lazy, Suspense } from 'react'
+import { Skeleton } from '@/components/ui/misc'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { HomeRedirect, PublicOnly, RequireRole } from '@/auth/guards'
-import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/auth/LoginPage'
-import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { AssignmentDetailPage } from '@/pages/professor/AssignmentDetailPage'
-import { ProfessorAssignmentsPage } from '@/pages/professor/ProfessorAssignmentsPage'
-import { ProfessorOverviewPage } from '@/pages/professor/ProfessorOverviewPage'
-import { TrackingPage } from '@/pages/professor/TrackingPage'
-import { GroupPage } from '@/pages/student/GroupPage'
-import { StudentAssignmentsPage } from '@/pages/student/StudentAssignmentsPage'
-import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage'
+
+const AppShell = lazy(() => import('@/components/layout/AppShell').then((page) => ({ default: page.AppShell })))
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage').then((page) => ({ default: page.RegisterPage })))
+const AssignmentDetailPage = lazy(() => import('@/pages/professor/AssignmentDetailPage').then((page) => ({ default: page.AssignmentDetailPage })))
+const ProfessorAssignmentsPage = lazy(() => import('@/pages/professor/ProfessorAssignmentsPage').then((page) => ({ default: page.ProfessorAssignmentsPage })))
+const ProfessorOverviewPage = lazy(() => import('@/pages/professor/ProfessorOverviewPage').then((page) => ({ default: page.ProfessorOverviewPage })))
+const TrackingPage = lazy(() => import('@/pages/professor/TrackingPage').then((page) => ({ default: page.TrackingPage })))
+const GroupPage = lazy(() => import('@/pages/student/GroupPage').then((page) => ({ default: page.GroupPage })))
+const StudentAssignmentsPage = lazy(() => import('@/pages/student/StudentAssignmentsPage').then((page) => ({ default: page.StudentAssignmentsPage })))
+const StudentDashboardPage = lazy(() => import('@/pages/student/StudentDashboardPage').then((page) => ({ default: page.StudentDashboardPage })))
 
 const router = createBrowserRouter([
   { path: '/', element: <HomeRedirect /> },
@@ -54,5 +57,9 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
-  return <RouterProvider router={router} />
+  return (
+    <Suspense fallback={<Skeleton className="m-6 h-64" aria-label="Loading workspace" />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  )
 }

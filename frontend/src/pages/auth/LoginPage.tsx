@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap, ServerCog, UserRound } from 'lucide-react'
+import { ArrowRight, GraduationCap, ServerCog, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { homePathFor, useAuth } from '@/auth/context'
@@ -57,7 +57,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign in to Joineazy" subtitle="Use your university email, or try a demo account.">
+    <AuthLayout title="Sign in to Joineazy" subtitle="Use your university email or explore a demo workspace.">
       {slow && (
         <div role="status" className="mb-5 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -65,7 +65,7 @@ export function LoginPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 [&_button]:px-1 [&_button]:text-[13px] sm:[&_button]:text-sm [&_svg]:text-indigo-600">
         <Button variant="secondary" onClick={() => signInAsDemo('student')} loading={pending === 'student'} disabled={pending !== null}>
           <UserRound />
           Demo student
@@ -106,6 +106,7 @@ export function LoginPage() {
             <Input
               {...props}
               type="password"
+              placeholder="Enter your password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -119,11 +120,11 @@ export function LoginPage() {
           </p>
         )}
         <Button type="submit" className="w-full" loading={pending === 'form'} disabled={pending !== null}>
-          Sign in
+          Sign in <ArrowRight />
         </Button>
       </form>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         New student?{' '}
         <Link to="/register" className="font-medium text-indigo-600 hover:underline">
           Create an account

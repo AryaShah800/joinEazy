@@ -1,4 +1,4 @@
-import { ExternalLink, UsersRound } from 'lucide-react'
+import { Check, ChevronRight, ExternalLink, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { StatusBadge } from '@/components/status'
@@ -14,10 +14,10 @@ export function AssignmentCard({ assignment, groupName }: { assignment: StudentA
   const { submission } = assignment
 
   return (
-    <article className="rounded-xl border border-line bg-white p-5">
+    <article className="rounded-2xl border border-line bg-white p-4 shadow-xs sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-ink">{assignment.title}</h3>
+          <h2 className="text-xl font-semibold tracking-tight">{assignment.title}</h2>
           <div className="mt-1 text-sm">
             <DueDate iso={assignment.dueDate} status={submission.status} />
           </div>
@@ -25,11 +25,31 @@ export function AssignmentCard({ assignment, groupName }: { assignment: StudentA
         <StatusBadge status={submission.status} isLate={submission.isLate} className="shrink-0" />
       </div>
 
-      <p className="mt-3 max-w-prose text-sm text-slate-600">{assignment.description}</p>
+      <p className="mt-4 max-w-prose text-sm leading-relaxed whitespace-pre-line text-slate-600">{assignment.description}</p>
 
-      <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <SubmissionNote assignment={assignment} />
-        <div className="flex flex-wrap gap-2">
+      {groupName && (
+        <ol className="mt-5 flex items-center gap-3 rounded-xl bg-page px-3 py-3 text-xs font-medium sm:gap-5 sm:px-4 sm:text-sm">
+          {['Confirm upload', 'Final confirmation'].map((label, i) => {
+            const complete = i === 0 ? submission.acknowledgedAt : submission.confirmedAt
+            const active = !complete && i === Number(!!submission.acknowledgedAt)
+            return (
+              <li key={label} className="flex items-center gap-2" aria-current={active ? 'step' : undefined}>
+                {i > 0 && <ChevronRight size={16} className="shrink-0 text-slate-400 sm:mr-3" />}
+                <span className={`grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs ${complete ? 'bg-submitted text-white' : active ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white text-muted'}`}>
+                  {complete ? <><Check size={14} /><span className="sr-only">Complete</span></> : i + 1}
+                </span>
+                <span className={active ? 'text-indigo-700' : 'text-slate-700'}>{label}</span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+      {submission.status !== 'PENDING' && submission.status !== 'OVERDUE' && (
+        <div className="mt-3"><SubmissionNote assignment={assignment} /></div>
+      )}
+      {submission.notes && <p className="mt-2 border-l-2 border-line pl-3 text-muted">{submission.notes}</p>}
+      <div className="mt-5 border-t border-line pt-4">
+        <div className="flex flex-wrap justify-end gap-2 max-sm:[&>*]:grow">
           <Button variant="secondary" size="sm" asChild>
             <a href={assignment.onedriveUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink />
@@ -45,7 +65,7 @@ export function AssignmentCard({ assignment, groupName }: { assignment: StudentA
             </Button>
           ) : submission.status !== 'SUBMITTED' && groupName ? (
             <Button size="sm" onClick={() => setOpen(true)}>
-              {submission.acknowledgedByMe ? 'Finish confirmation' : 'Confirm submission'}
+              {submission.acknowledgedByMe ? 'Final confirmation' : 'Confirm upload'}
             </Button>
           ) : null}
         </div>
@@ -77,5 +97,5 @@ function SubmissionNote({ assignment }: { assignment: StudentAssignment }) {
   if (submission.status === 'NO_GROUP') {
     return <p className="text-sm text-slate-600">Submissions are made as a group.</p>
   }
-  return <p className="text-sm text-muted">Not submitted yet.</p>
+  return null
 }

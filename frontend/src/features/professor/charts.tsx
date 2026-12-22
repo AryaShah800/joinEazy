@@ -1,6 +1,7 @@
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import { formatShortDate } from '@/lib/format'
 import type { AdminOverview } from '@/lib/types'
+import { AlertTriangle, CheckCircle2, Clock3, Hourglass } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type CompletionRow = AdminOverview['completionByAssignment'][number]
@@ -8,7 +9,7 @@ type CompletionRow = AdminOverview['completionByAssignment'][number]
 // Completion is the "submitted" share, so it wears the submitted green used across the app.
 const SUBMITTED_GREEN = '#059669'
 const TRACK = '#f1f5f9'
-const AXIS_INK = '#64748b'
+const AXIS_INK = '#475569'
 const ROW_HEIGHT = 44
 
 const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
@@ -45,7 +46,7 @@ function RatioLabel({ x, y, width, height, value }: { x?: number | string; y?: n
   const left = Number(x ?? 0) + Number(width ?? 0) + 8
   const middle = Number(y ?? 0) + Number(height ?? 0) / 2
   return (
-    <text x={left} y={middle} dy={4} fill="#334155" fontSize={11} fontFamily="JetBrains Mono Variable, monospace">
+    <text x={left} y={middle} dy={4} fill="#334155" fontSize={12} fontFamily="JetBrains Mono Variable, monospace">
       {String(value ?? '')}
     </text>
   )
@@ -55,7 +56,7 @@ function RatioLabel({ x, y, width, height, value }: { x?: number | string; y?: n
 export function CompletionByAssignmentChart({ rows, compact }: { rows: CompletionRow[]; compact?: boolean }) {
   // Recharts 3 drops zero-value bars with their track and label; 0.01% is sub-pixel but keeps the row drawn.
   const data = rows.map((r) => ({ ...r, plotted: r.rate || 0.01, ratio: `${r.submitted}/${r.targeted}` }))
-  const maxChars = compact ? 15 : 26
+  const maxChars = compact ? 14 : 24
   return (
     <div style={{ height: Math.max(rows.length, 1) * ROW_HEIGHT + 28 }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -88,10 +89,10 @@ export function CompletionByAssignmentChart({ rows, compact }: { rows: Completio
 }
 
 const BREAKDOWN = [
-  { key: 'submitted', label: 'Submitted', fill: '#059669', ink: '#ffffff', swatch: 'bg-submitted' },
-  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#6366f1', ink: '#ffffff', swatch: 'bg-progress' },
-  { key: 'pending', label: 'Pending', fill: '#f59e0b', ink: '#0f172a', swatch: 'bg-pending' },
-  { key: 'overdue', label: 'Overdue', fill: '#e11d48', ink: '#ffffff', swatch: 'bg-overdue' },
+  { key: 'submitted', label: 'Submitted', fill: '#059669', ink: '#ffffff', icon: CheckCircle2, tone: 'text-submitted' },
+  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#6366f1', ink: '#ffffff', icon: Hourglass, tone: 'text-progress' },
+  { key: 'pending', label: 'Pending', fill: '#f59e0b', ink: '#0f172a', icon: Clock3, tone: 'text-pending' },
+  { key: 'overdue', label: 'Overdue', fill: '#e11d48', ink: '#ffffff', icon: AlertTriangle, tone: 'text-overdue' },
 ] as const
 
 type BreakdownKey = (typeof BREAKDOWN)[number]['key']
@@ -149,10 +150,10 @@ export function StatusBreakdownBar({ breakdown }: { breakdown: AdminOverview['st
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+      <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13px] sm:grid-cols-2">
         {BREAKDOWN.map((b) => (
           <li key={b.key} className="flex items-center gap-2">
-            <span className={cn('size-2.5 shrink-0 rounded-sm', b.swatch)} aria-hidden />
+            <b.icon className={cn('size-4 shrink-0', b.tone)} aria-hidden />
             <span className="truncate text-slate-600">{b.label}</span>
             <span className="ml-auto font-mono text-ink">{breakdown[b.key]}</span>
           </li>

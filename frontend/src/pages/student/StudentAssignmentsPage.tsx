@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Panel, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/misc'
+import { GroupActivity } from '@/features/student/GroupProgress'
 import { AssignmentCard } from '@/features/student/AssignmentCard'
 import { useStudentAssignments } from '@/features/student/queries'
 import type { StudentAssignment } from '@/lib/types'
@@ -39,7 +40,7 @@ export function StudentAssignmentsPage() {
   }
 
   const { assignments, group } = data
-  const open = assignments.filter(isOpen)
+  const open = assignments.filter(isOpen).sort((a, b) => Date.parse(a.dueDate) - Date.parse(b.dueDate))
   const done = assignments.filter((a) => !isOpen(a))
   const list = (items: StudentAssignment[], empty: string) =>
     items.length ? (
@@ -82,16 +83,19 @@ export function StudentAssignmentsPage() {
           </EmptyState>
         </Panel>
       ) : (
-        <Tabs defaultValue="open">
-          <TabsList className="mb-4">
-            <TabsTrigger value="open">To do ({open.length})</TabsTrigger>
-            <TabsTrigger value="done">Submitted ({done.length})</TabsTrigger>
-            <TabsTrigger value="all">All ({assignments.length})</TabsTrigger>
-          </TabsList>
-          <TabsContent value="open">{list(open, 'Everything is submitted')}</TabsContent>
-          <TabsContent value="done">{list(done, 'Nothing submitted yet')}</TabsContent>
-          <TabsContent value="all">{list(assignments, 'No assignments yet')}</TabsContent>
-        </Tabs>
+        <div className={group ? "workspace-grid" : undefined}>
+          <Tabs defaultValue="open" className="min-w-0">
+            <TabsList className="mb-4">
+              <TabsTrigger value="open">To do ({open.length})</TabsTrigger>
+              <TabsTrigger value="done">Submitted ({done.length})</TabsTrigger>
+              <TabsTrigger value="all">All ({assignments.length})</TabsTrigger>
+            </TabsList>
+            <TabsContent value="open">{list(open, 'Everything is submitted')}</TabsContent>
+            <TabsContent value="done">{list(done, 'Nothing submitted yet')}</TabsContent>
+            <TabsContent value="all">{list(assignments, 'No assignments yet')}</TabsContent>
+          </Tabs>
+          {group && <aside className="space-y-5"><GroupActivity showProgress /></aside>}
+        </div>
       )}
     </>
   )

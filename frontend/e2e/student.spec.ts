@@ -18,7 +18,7 @@ test('student invites a classmate, confirms a submission in two steps, and sees 
 
   await page.goto('/student/assignments')
   const card = page.locator('article', { hasText: 'React Dashboard UI' })
-  await card.getByRole('button', { name: 'Confirm submission' }).click()
+  await card.getByRole('button', { name: 'Confirm upload' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Step 1 of 2')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Continue' })).toBeDisabled()
@@ -40,7 +40,7 @@ test('a step-1 acknowledgement resumes at step 2 after the dialog is closed', as
   await signInAsDemo(page, 'student')
   await page.goto('/student/assignments')
   const card = page.locator('article', { hasText: 'System Design Report' })
-  await card.getByRole('button', { name: 'Confirm submission' }).click()
+  await card.getByRole('button', { name: 'Confirm upload' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('checkbox').click()
   await dialog.getByRole('button', { name: 'Continue' }).click()
@@ -48,7 +48,7 @@ test('a step-1 acknowledgement resumes at step 2 after the dialog is closed', as
   await page.keyboard.press('Escape')
 
   await expect(card.getByText('You confirmed the upload. Final confirmation pending.')).toBeVisible()
-  await card.getByRole('button', { name: 'Finish confirmation' }).click()
+  await card.getByRole('button', { name: 'Final confirmation' }).click()
   await expect(dialog.getByText('Step 2 of 2')).toBeVisible()
 })
 

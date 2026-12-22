@@ -2,7 +2,7 @@ import { ArrowLeft, ExternalLink, Pencil, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '@/components/layout/AppShell'
-import { StatusBadge } from '@/components/status'
+import { SegmentedProgress, StatusBadge, StatusLegend } from '@/components/status'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Mono, Panel, Skeleton } from '@/components/ui/misc'
 import { AssignmentFormDialog } from '@/features/professor/AssignmentFormDialog'
@@ -59,6 +59,10 @@ export function AssignmentDetailPage() {
   }
 
   const { assignment, groups } = data
+  const orderedGroups = [...groups].sort((a, b) => {
+    const priority = ['OVERDUE', 'ACKNOWLEDGED', 'PENDING', 'SUBMITTED']
+    return priority.indexOf(a.status) - priority.indexOf(b.status)
+  })
   const submitted = groups.filter((g) => g.status === 'SUBMITTED').length
 
   return (
@@ -82,10 +86,10 @@ export function AssignmentDetailPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="workspace-grid">
         <Panel>
           <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <h2 className="text-sm font-semibold">Group status</h2>
+            <h2 className="section-heading"><UsersRound />Group status</h2>
             <Mono className="text-sm text-slate-600">
               {submitted}/{groups.length} submitted
             </Mono>
@@ -98,17 +102,20 @@ export function AssignmentDetailPage() {
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
-              {groups.map((g) => (
-                <li key={g.groupId} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              {orderedGroups.map((g) => (
+                <li key={g.groupId} className="flex flex-col gap-2 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="font-medium text-ink">{g.name}</p>
-                    <p className="text-sm text-muted">
+                    <p className="mb-1 text-base font-semibold">{g.name}</p>
+                    {g.acknowledgedAt && g.acknowledgedBy && (
+                      <p className="text-[13px] text-muted">{g.acknowledgedBy.fullName} confirmed the upload <Mono className="block text-xs">{formatDateTime(g.acknowledgedAt)}</Mono></p>
+                    )}
+                    <p className="mt-1 text-[13px] text-muted">
                       {g.status === 'SUBMITTED' && g.confirmedBy && g.confirmedAt ? (
                         <>
-                          {g.confirmedBy.fullName} confirmed <Mono>{formatDateTime(g.confirmedAt)}</Mono>
+                          {g.confirmedBy.fullName} confirmed submission <Mono className="block text-xs">{formatDateTime(g.confirmedAt)}</Mono>
                         </>
                       ) : g.status === 'ACKNOWLEDGED' && g.acknowledgedBy ? (
-                        `${g.acknowledgedBy.fullName} confirmed the upload; final step pending`
+                        'Final step pending'
                       ) : (
                         `${g.memberCount} ${g.memberCount === 1 ? 'member' : 'members'}, nothing confirmed yet`
                       )}
@@ -122,27 +129,36 @@ export function AssignmentDetailPage() {
           )}
         </Panel>
 
-        <Panel className="h-fit p-5">
-          <dl className="space-y-3 text-sm">
-            <div>
-              <dt className="text-muted">Due</dt>
-              <dd className="mt-0.5">
-                <Mono>{formatDateTime(assignment.dueDate)}</Mono>
-                <span className="ml-2 text-xs text-muted">{formatRelative(assignment.dueDate)}</span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">Assigned to</dt>
-              <dd className="mt-0.5">
-                <TargetLabel assignment={assignment} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">Description</dt>
-              <dd className="mt-0.5 whitespace-pre-line text-slate-700">{assignment.description}</dd>
-            </div>
-          </dl>
-        </Panel>
+        <aside className="space-y-5">
+          <Panel className="space-y-4 p-5">
+            <h2 className="section-heading">Group progress</h2>
+            <p className="text-3xl font-bold tracking-tight">{groups.length ? Math.round(100 * submitted / groups.length) + '%' : '—'}</p>
+            <SegmentedProgress unit="groups" segments={orderedGroups.map((g) => ({ key: g.groupId, label: g.name, status: g.status }))} />
+            <StatusLegend statuses={[...new Set(orderedGroups.map((g) => g.status))]} />
+          </Panel>
+          <Panel className="p-5">
+            <h2 className="section-heading mb-4">Assignment brief</h2>
+            <dl className="space-y-3 text-sm">
+              <div>
+                <dt className="text-muted">Due</dt>
+                <dd className="mt-0.5">
+                  <Mono>{formatDateTime(assignment.dueDate)}</Mono>
+                  <span className="ml-2 text-xs text-muted">{formatRelative(assignment.dueDate)}</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Assigned to</dt>
+                <dd className="mt-0.5">
+                  <TargetLabel assignment={assignment} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Description</dt>
+                <dd className="mt-0.5 whitespace-pre-line text-slate-700">{assignment.description}</dd>
+              </div>
+            </dl>
+          </Panel>
+        </aside>
       </div>
 
       <AssignmentFormDialog open={editing} onOpenChange={setEditing} assignment={assignment} />

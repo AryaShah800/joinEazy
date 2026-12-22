@@ -30,22 +30,23 @@ export interface Segment {
 }
 
 // One segment per assignment, ordered by due date: the group's whole term at a glance.
-export function SegmentedProgress({ segments, className }: { segments: Segment[]; className?: string }) {
+export function SegmentedProgress({ segments, className, unit = 'assignments' }: { segments: Segment[]; className?: string; unit?: string }) {
   if (segments.length === 0) {
     return <div className={cn('h-2.5 rounded-full bg-slate-100', className)} aria-hidden />
   }
   const submitted = segments.filter((s) => s.status === 'SUBMITTED').length
   return (
     <div
-      className={cn('flex h-2.5 gap-0.5', className)}
+      className={cn('flex h-2.5 overflow-hidden', className)}
       role="img"
-      aria-label={`${submitted} of ${segments.length} assignments submitted`}
+      style={{ gap: `min(4px, ${15 / segments.length}%)` }}
+      aria-label={`${submitted} of ${segments.length} ${unit} submitted`}
     >
       {segments.map((segment) => (
         <span
           key={segment.key}
           title={`${segment.label}: ${STATUS_META[segment.status].label}`}
-          className={cn('h-full flex-1 first:rounded-l-full last:rounded-r-full', STATUS_META[segment.status].segment)}
+          className={cn('h-full flex-1 rounded-[3px]', STATUS_META[segment.status].segment)}
         />
       ))}
     </div>
@@ -55,12 +56,14 @@ export function SegmentedProgress({ segments, className }: { segments: Segment[]
 export function StatusLegend({ statuses }: { statuses: SubmissionStatus[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      {statuses.map((status) => (
-        <li key={status} className="inline-flex items-center gap-1.5">
-          <span className={cn('size-2 rounded-full', STATUS_META[status].segment)} aria-hidden />
-          {STATUS_META[status].label}
-        </li>
-      ))}
+      {statuses.map((status) => {
+        const { icon: Icon, label, badge } = STATUS_META[status]
+        return (
+          <li key={status} className="inline-flex items-center gap-1.5">
+            <Icon size={15} className={cn(badge, 'bg-transparent')} aria-hidden /> {label}
+          </li>
+        )
+      })}
     </ul>
   )
 }

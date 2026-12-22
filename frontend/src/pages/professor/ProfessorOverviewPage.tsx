@@ -1,4 +1,4 @@
-import { BarChart3, Plus } from 'lucide-react'
+import { ArrowRight, BarChart3, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '@/components/layout/AppShell'
@@ -8,7 +8,7 @@ import { AssignmentFormDialog } from '@/features/professor/AssignmentFormDialog'
 import { CompletionByAssignmentChart, StatusBreakdownBar } from '@/features/professor/charts'
 import { useAdminOverview } from '@/features/professor/queries'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { formatShortDate } from '@/lib/format'
+import { Attention, Deadlines, RecentConfirmations } from '@/features/professor/Insights'
 import type { AdminOverview } from '@/lib/types'
 
 export function ProfessorOverviewPage() {
@@ -18,8 +18,8 @@ export function ProfessorOverviewPage() {
   return (
     <>
       <PageHeader
-        title="Overview"
-        description="How every group is tracking across the term."
+        title="Class overview"
+        description={data && `${data.kpis.assignments} assignments · ${data.kpis.groups} groups · ${data.kpis.students} students`}
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus />
@@ -65,85 +65,35 @@ export function ProfessorOverviewPage() {
 function Dashboard({ overview }: { overview: AdminOverview }) {
   const { kpis, statusBreakdown, completionByAssignment } = overview
   const compact = useMediaQuery('(max-width: 639px)')
-  const stats = [
-    { label: 'Assignments', value: kpis.assignments },
-    { label: 'Groups', value: kpis.groups },
-    { label: 'Students', value: kpis.students },
-    { label: 'Students without a group', value: kpis.ungroupedStudents, warn: kpis.ungroupedStudents > 0 },
-  ]
-
   return (
-    <div className="space-y-4">
-      <Panel className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center">
+    <div className="space-y-5">
+      <Panel className="grid gap-6 p-5 sm:p-6 xl:grid-cols-[32%_1fr] xl:items-center">
         <div>
-          <p className="text-sm text-muted">Overall completion</p>
-          <p className="mt-1 text-5xl font-semibold tracking-tight text-ink">{kpis.completionRate}%</p>
-          <p className="mt-2 text-sm text-slate-600">
-            <Mono>
-              {kpis.submittedPairs}/{kpis.targetedPairs}
-            </Mono>{' '}
-            group submissions confirmed
-          </p>
+          <h2 className="eyebrow">Overall completion</h2>
+          <p className="mt-2 text-5xl font-bold tracking-[-0.05em]">{kpis.completionRate}%</p>
+          <p className="mt-2 text-muted"><Mono>{kpis.submittedPairs}/{kpis.targetedPairs}</Mono> group submissions confirmed</p>
         </div>
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="bg-white p-4">
-              <dt className="text-xs text-muted">{s.label}</dt>
-              <dd className={s.warn ? 'mt-1 text-2xl font-semibold text-amber-700' : 'mt-1 text-2xl font-semibold text-ink'}>{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Panel className="p-5 lg:col-span-3">
-          <h2 className="text-sm font-semibold">Completion by assignment</h2>
-          <p className="mb-4 text-xs text-muted">Share of targeted groups that confirmed a submission.</p>
-          <CompletionByAssignmentChart rows={completionByAssignment} compact={compact} />
-        </Panel>
-        <Panel className="p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold">Submitted vs pending</h2>
-          <p className="mb-4 text-xs text-muted">Every group × assignment pair currently targeted.</p>
+        <div className="min-w-0 xl:border-l xl:border-line xl:pl-8">
+          <h2 className="mb-3 font-semibold">Submitted vs pending</h2>
           <StatusBreakdownBar breakdown={statusBreakdown} />
-        </Panel>
-      </div>
-
-      <Panel>
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-semibold">Assignments</h2>
-          <Button variant="link" size="sm" asChild>
-            <Link to="/professor/tracking">Open tracking</Link>
-          </Button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted">
-              <tr>
-                <th className="px-5 py-2.5 font-medium">Assignment</th>
-                <th className="hidden px-5 py-2.5 font-medium sm:table-cell">Due</th>
-                <th className="px-5 py-2.5 text-right font-medium">Submitted</th>
-                <th className="px-5 py-2.5 text-right font-medium">Rate</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {completionByAssignment.map((row) => (
-                <tr key={row.assignmentId} className="hover:bg-slate-50">
-                  <td className="px-5 py-3">
-                    <Link to={`/professor/assignments/${row.assignmentId}`} className="font-medium text-ink hover:text-indigo-600">
-                      {row.title}
-                    </Link>
-                  </td>
-                  <td className="hidden px-5 py-3 font-mono text-xs text-slate-600 tabular-nums sm:table-cell">{formatShortDate(row.dueDate)}</td>
-                  <td className="px-5 py-3 text-right font-mono tabular-nums">
-                    {row.submitted}/{row.targeted}
-                  </td>
-                  <td className="px-5 py-3 text-right font-mono tabular-nums text-slate-600">{row.rate}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </Panel>
+      <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
+        <div className="contents xl:block xl:min-w-0 xl:space-y-5">
+          <Panel className="order-2 p-5">
+            <h2 className="section-heading mb-3"><BarChart3 />Completion by assignment</h2>
+            <CompletionByAssignmentChart rows={completionByAssignment} compact={compact} />
+            <Link to="/professor/tracking" className="mt-3 inline-flex items-center gap-2 font-medium text-indigo-700 hover:underline">
+              Open tracking <ArrowRight size={15} />
+            </Link>
+          </Panel>
+          <div className="order-3"><Deadlines overview={overview} /></div>
+        </div>
+        <div className="contents xl:block xl:min-w-0 xl:space-y-5">
+          <Attention overview={overview} />
+          <div className="order-4"><RecentConfirmations overview={overview} /></div>
+        </div>
+      </div>
     </div>
   )
 }

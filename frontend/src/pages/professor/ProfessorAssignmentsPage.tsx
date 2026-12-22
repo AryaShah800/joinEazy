@@ -8,13 +8,16 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState, Mono, Panel, Skeleton } from '@/components/ui/misc'
 import { AssignmentFormDialog } from '@/features/professor/AssignmentFormDialog'
 import { TargetLabel } from '@/features/professor/TargetLabel'
-import { useAdminAssignments, useDeleteAssignment } from '@/features/professor/queries'
+import { DateTile } from '@/components/Activity'
+import { SegmentedProgress, StatusLegend } from '@/components/status'
+import { useAdminOverview, useAdminAssignments, useDeleteAssignment } from '@/features/professor/queries'
 import { ApiError } from '@/lib/api'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import type { AdminAssignment } from '@/lib/types'
 
 export function ProfessorAssignmentsPage() {
   const { data, isPending, isError, refetch } = useAdminAssignments()
+  const { data: overview } = useAdminOverview()
   const [editing, setEditing] = useState<AdminAssignment | 'new' | null>(null)
   const [deleting, setDeleting] = useState<AdminAssignment | null>(null)
   const remove = useDeleteAssignment()
@@ -37,7 +40,7 @@ export function ProfessorAssignmentsPage() {
     <>
       <PageHeader
         title="Assignments"
-        description="Create work, choose who it’s for, and see who has confirmed."
+        description="Open an assignment to review group confirmations and notes."
         actions={
           <Button onClick={() => setEditing('new')}>
             <Plus />
@@ -72,48 +75,47 @@ export function ProfessorAssignmentsPage() {
           </EmptyState>
         </Panel>
       ) : (
-        <Panel>
-          <ul className="divide-y divide-line">
+        <ul className="grid items-start gap-4 xl:grid-cols-2">
             {data.map((a) => {
-              const rate = a.targetedGroups ? Math.round((a.submittedGroups / a.targetedGroups) * 100) : 0
+              const index = overview?.assignments.findIndex((row) => row.id === a.id)
+              const segments = overview?.groupMatrix.flatMap((group) => {
+                const cell = index === undefined ? undefined : group.statuses[index]
+                return cell && cell.status !== 'NOT_ASSIGNED'
+                  ? [{ key: group.groupId, label: group.name, status: cell.status }]
+                  : []
+              }) ?? []
               return (
-                <li key={a.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <Link to={`/professor/assignments/${a.id}`} className="font-medium text-ink hover:text-indigo-600">
-                      {a.title}
-                    </Link>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                      <Mono className="text-slate-600">{formatDateTime(a.dueDate)}</Mono>
-                      <span className="text-muted">due {formatRelative(a.dueDate)}</span>
-                      <TargetLabel assignment={a} />
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="w-28">
-                      <div className="flex justify-between text-xs">
-                        <Mono className="text-ink">
-                          {a.submittedGroups}/{a.targetedGroups}
-                        </Mono>
-                        <span className="text-muted">submitted</span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-submitted" style={{ width: `${rate}%` }} />
-                      </div>
+                <li key={a.id} className="rounded-2xl border border-line bg-white p-4 shadow-xs sm:p-5">
+                  <div className="flex items-start gap-3 sm:gap-4">
+                    <DateTile iso={a.dueDate} />
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/professor/assignments/${a.id}`} className="text-base font-semibold tracking-tight hover:text-indigo-700 sm:text-lg">
+                        {a.title}
+                      </Link>
+                      <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted">
+                        <Mono className="text-xs">{formatDateTime(a.dueDate)}</Mono>
+                        <span>Due {formatRelative(a.dueDate)}</span>
+                        <TargetLabel assignment={a} />
+                      </p>
                     </div>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" aria-label={`Edit ${a.title}`} onClick={() => setEditing(a)}>
+                    <div className="flex">
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${a.title}`} onClick={() => setEditing(a)}>
                         <Pencil />
                       </Button>
-                      <Button variant="ghost" size="sm" aria-label={`Delete ${a.title}`} onClick={() => setDeleting(a)}>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${a.title}`} onClick={() => setDeleting(a)}>
                         <Trash2 />
                       </Button>
                     </div>
                   </div>
+                  <div className="mt-4 flex items-center gap-4">
+                    <div className="flex-1"><SegmentedProgress segments={segments} unit="groups" /></div>
+                    <p className="text-xs text-muted"><Mono className="font-medium text-ink">{a.submittedGroups}/{a.targetedGroups}</Mono> submitted</p>
+                  </div>
+                  {segments.length > 0 && <div className="mt-3"><StatusLegend statuses={[...new Set(segments.map((s) => s.status))]} /></div>}
                 </li>
               )
             })}
-          </ul>
-        </Panel>
+        </ul>
       )}
 
       <AssignmentFormDialog

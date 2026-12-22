@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Field, Input } from '@/components/ui/field'
 import { EmptyState, Mono, Panel, Skeleton } from '@/components/ui/misc'
+import { GroupActivity } from '@/features/student/GroupProgress'
 import { useAddMember, useCreateGroup, useMyGroup, useRemoveMember } from '@/features/student/queries'
 import { ApiError } from '@/lib/api'
 import { formatShortDate, initials } from '@/lib/format'
@@ -130,38 +131,42 @@ function GroupDetails({ group }: { group: Group }) {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Panel>
-          <h2 className="border-b border-line px-5 py-3.5 text-sm font-semibold">Members</h2>
-          <ul className="divide-y divide-line">
-            {group.members.map((m) => (
-              <li key={m.userId} className="flex items-center gap-3 px-5 py-3.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
-                  {initials(m.fullName)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 font-medium">
-                    <span className="truncate">{m.fullName}</span>
-                    {m.userId === user.id && <span className="text-xs font-normal text-muted">(you)</span>}
-                    {m.memberRole === 'LEADER' && (
-                      <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">Leader</span>
-                    )}
-                  </p>
-                  <p className="flex flex-wrap gap-x-3 text-sm text-muted">
-                    <Mono>{m.studentCode}</Mono>
-                    <span className="truncate">{m.email}</span>
-                  </p>
-                </div>
-                {isLeader && m.userId !== user.id && (
-                  <Button variant="ghost" size="sm" onClick={() => setPendingRemoval(m)}>
-                    Remove
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Panel>
-        <AddMemberForm groupId={group.id} />
+      <div className="workspace-grid">
+        <div className="space-y-5">
+          <Panel>
+            <h2 className="border-b border-line px-5 py-4 text-base font-semibold">Members</h2>
+            <ul className="divide-y divide-line">
+              {group.members.map((m) => (
+                <li key={m.userId} className="flex items-center gap-3 px-5 py-3.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">
+                    {initials(m.fullName)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      <span>{m.fullName}</span>
+                      {m.userId === user.id && <span className="text-xs font-normal text-muted">(you)</span>}
+                      {m.memberRole === 'LEADER' && (
+                        <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">Leader</span>
+                      )}
+                    </p>
+                    <p className="flex flex-wrap gap-x-3 text-sm text-muted">
+                      <Mono>{m.studentCode}</Mono>
+                      <span>{m.email}</span>
+                      <Mono className="text-xs">Joined {formatShortDate(m.joinedAt)}</Mono>
+                    </p>
+                  </div>
+                  {isLeader && m.userId !== user.id && (
+                    <Button variant="ghost" size="sm" onClick={() => setPendingRemoval(m)}>
+                      Remove
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <AddMemberForm groupId={group.id} />
+        </div>
+        <aside className="space-y-5"><GroupActivity showProgress /></aside>
       </div>
 
       <ConfirmDialog
@@ -204,7 +209,7 @@ function AddMemberForm({ groupId }: { groupId: string }) {
 
   return (
     <Panel className="h-fit p-5">
-      <h2 className="text-sm font-semibold">Add a member</h2>
+      <h2 className="section-heading"><UserPlus />Add a member</h2>
       <p className="mt-1 text-sm text-muted">Any member can add classmates who aren’t in a group yet.</p>
       <form onSubmit={onSubmit} className="mt-4 space-y-3" noValidate>
         <Field label="Email or student ID" error={error}>

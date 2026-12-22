@@ -3,10 +3,10 @@ import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
 const controlClass =
-  'w-full rounded-lg border border-line bg-white px-3 text-sm text-ink shadow-xs placeholder:text-slate-400 transition-colors focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-indigo-100 disabled:bg-slate-50 aria-invalid:border-rose-500 aria-invalid:focus-visible:ring-rose-100'
+  'w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-ink shadow-xs placeholder:text-slate-500 transition-colors focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-indigo-100 disabled:bg-slate-50 aria-invalid:border-rose-500 aria-invalid:focus-visible:ring-rose-100'
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(controlClass, 'h-9', className)} {...props} />
+  return <input className={cn(controlClass, 'h-10', className)} {...props} />
 }
 
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {

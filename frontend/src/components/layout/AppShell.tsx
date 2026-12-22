@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   BarChart3,
   ClipboardList,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import { useCurrentUser, useAuth } from '@/auth/context'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { Mono } from '@/components/ui/misc'
+import { useNow } from '@/hooks/useNow'
 import { initials } from '@/lib/format'
 import type { User } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -54,12 +56,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { logout } = useAuth()
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 px-4 pt-5 pb-6">
+      <div className="flex h-16 items-center px-5">
         <Logo />
-        <RoleBadge role={user.role} />
       </div>
       <nav className="flex-1 px-3" aria-label="Main">
-        <ul className="space-y-0.5">
+        <div className="mx-3 mt-7 mb-3 flex items-center justify-between"><p className="eyebrow">Workspace</p><RoleBadge role={user.role} /></div>
+        <ul className="space-y-1">
           {NAV[user.role].map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
@@ -68,21 +70,22 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
-                    isActive ? 'bg-slate-100 text-ink' : 'text-slate-600 hover:bg-slate-50 hover:text-ink',
+                    'flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors',
+                    isActive ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-ink',
                   )
                 }
               >
-                <Icon className="size-4" aria-hidden />
+                <Icon className="size-[18px]" aria-hidden />
                 {label}
               </NavLink>
             </li>
           ))}
         </ul>
       </nav>
+      <img src="/campus.svg" alt="" className="mb-4 w-full px-3 opacity-70" />
       <div className="border-t border-line p-3">
         <div className="flex items-center gap-2.5 px-1.5 py-1">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-800">
             {initials(user.fullName)}
           </span>
           <div className="min-w-0 flex-1">
@@ -104,6 +107,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const now = useNow()
   const location = useLocation()
   const user = useCurrentUser()
   const current = NAV[user.role].find((item) =>
@@ -116,10 +120,10 @@ export function AppShell() {
         <SidebarContent />
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur lg:px-10">
         <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
           <DialogPrimitive.Trigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Open navigation">
+            <Button className="lg:hidden" variant="ghost" size="icon" aria-label="Open navigation">
               <Menu />
             </Button>
           </DialogPrimitive.Trigger>
@@ -132,10 +136,20 @@ export function AppShell() {
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
-        <span className="truncate text-sm font-semibold">{current?.label ?? 'Joineazy'}</span>
+        <div className="lg:hidden"><Logo /></div>
+        <div className="hidden items-center gap-3 lg:flex">
+          <span className="text-muted">Joineazy</span>
+          <span aria-hidden className="text-slate-300">/</span>
+          <span className="font-medium">{current?.label ?? 'Joineazy'}</span>
+        </div>
+        <span className="ml-auto hidden items-center gap-2 text-muted sm:flex">
+          <CalendarDays size={16} />
+          <Mono>{now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</Mono>
+        </span>
+        <div className="max-sm:ml-auto lg:hidden"><RoleBadge role={user.role} /></div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
         <Outlet />
       </main>
     </div>
@@ -154,7 +168,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{title}</h1>
+        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.04em] text-ink sm:text-[32px]">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 gap-2">{actions}</div>}

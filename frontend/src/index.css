@@ -7,7 +7,7 @@
   --color-page: var(--color-slate-50);
   --color-line: var(--color-slate-200);
   --color-ink: var(--color-slate-900);
-  --color-muted: var(--color-slate-500);
+  --color-muted: var(--color-slate-600);
 
   --color-submitted: var(--color-emerald-600);
   --color-pending: var(--color-amber-500);
@@ -39,5 +39,35 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-indigo-600;
+  }
+}
+
+@layer base {
+  body { overflow-wrap: anywhere; }
+  button:enabled, [role="tab"] { cursor: pointer; }
+  html { scroll-padding-top: 4.5rem; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .grid-paper {
+    background-image: linear-gradient(#6366f110 1px, transparent 1px),
+                      linear-gradient(90deg, #6366f110 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+  .eyebrow {
+    @apply flex items-center gap-2 text-[11px] font-bold tracking-[0.12em] text-muted uppercase;
+  }
+  .section-heading {
+    @apply flex items-center gap-2 text-base font-semibold tracking-tight [&>svg]:size-[18px] [&>svg]:text-indigo-600;
+  }
+  .workspace-grid {
+    @apply grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem];
   }
 }

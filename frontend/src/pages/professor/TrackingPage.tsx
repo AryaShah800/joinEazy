@@ -1,7 +1,9 @@
 import { Table2 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/layout/AppShell'
+import { Input } from '@/components/ui/field'
+import { SegmentedProgress } from '@/components/status'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Mono, Panel, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/misc'
 import { useAdminOverview } from '@/features/professor/queries'
@@ -13,7 +15,7 @@ import { cn } from '@/lib/utils'
 const ICON_TONE: Record<SubmissionStatus, string> = {
   SUBMITTED: 'text-emerald-600',
   ACKNOWLEDGED: 'text-indigo-500',
-  PENDING: 'text-amber-600',
+  PENDING: 'text-amber-500',
   OVERDUE: 'text-rose-600',
   NO_GROUP: 'text-slate-400',
   NOT_ASSIGNED: 'text-slate-300',
@@ -29,9 +31,8 @@ function describe(cell: MatrixCell, title: string) {
 function StatusCell({ cell, title }: { cell: MatrixCell; title: string }) {
   if (cell.status === 'NOT_ASSIGNED') {
     return (
-      <span className="text-slate-300" title={`${title}: not assigned`}>
-        <span aria-hidden>—</span>
-        <span className="sr-only">Not assigned</span>
+      <span className="text-muted" title={`${title}: not assigned`}>
+        <span className="text-xs">Not assigned</span>
       </span>
     )
   }
@@ -42,12 +43,13 @@ function StatusCell({ cell, title }: { cell: MatrixCell; title: string }) {
       <Icon className={cn('size-4', ICON_TONE[cell.status])} aria-hidden />
       <span className="sr-only">{description}</span>
       {cell.status === 'SUBMITTED' && cell.confirmedAt ? (
-        <Mono className={cn('text-[0.6875rem]', cell.isLate ? 'text-rose-600' : 'text-muted')} aria-hidden>
+        <Mono className="text-[0.6875rem] text-muted" aria-hidden>
+          <span className="block font-sans text-xs">Submitted</span>
           {formatShortDate(cell.confirmedAt)}
-          {cell.isLate && ' late'}
+          {cell.isLate && <span className="text-rose-600"> late</span>}
         </Mono>
       ) : (
-        <span className="text-[0.6875rem] text-muted" aria-hidden>
+        <span className="text-xs text-muted" aria-hidden>
           {cell.status === 'ACKNOWLEDGED' ? 'Awaiting' : label}
         </span>
       )}
@@ -65,40 +67,41 @@ function Matrix({
   rows: { key: string; head: ReactNode; ratio: string; cells: MatrixCell[] }[]
 }) {
   return (
-    <div className="overflow-x-auto">
+    // `relative` makes this the containing block for the cells' absolute sr-only labels, which otherwise widen the page.
+    <div className="relative overflow-x-auto rounded-b-2xl" role="region" aria-label="Submission matrix" tabIndex={0}>
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr className="text-xs text-muted">
-            <th scope="col" className="sticky left-0 z-10 min-w-44 border-b border-line bg-white px-4 py-3 text-left font-medium">
+            <th scope="col" className="sticky left-0 z-10 w-40 min-w-40 border-r border-b border-line bg-page px-3 sm:w-52 sm:min-w-52 py-3 text-left font-medium">
               {firstHeader}
             </th>
             {assignments.map((a) => (
-              <th key={a.id} scope="col" className="min-w-28 border-b border-line px-3 py-3 text-center align-bottom font-medium">
+              <th key={a.id} scope="col" className="min-w-32 border-b border-line bg-page px-3 py-3 text-center align-bottom font-medium">
                 <Link to={`/professor/assignments/${a.id}`} className="line-clamp-2 text-slate-700 hover:text-indigo-600">
                   {a.title}
                 </Link>
                 <Mono className="mt-0.5 block text-[0.6875rem] font-normal">due {formatShortDate(a.dueDate)}</Mono>
               </th>
             ))}
-            <th scope="col" className="border-b border-line px-4 py-3 text-right font-medium">
-              Done
-            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.key} className="group">
-              <th scope="row" className="sticky left-0 z-10 border-b border-line bg-white px-4 py-3 text-left font-normal group-hover:bg-slate-50">
+              <th scope="row" className="sticky left-0 z-10 border-r border-b border-line bg-white px-3 py-4 text-left font-normal group-hover:bg-slate-50">
                 {row.head}
+                <div className="mt-1 flex items-center gap-2">
+                  <Mono className="text-xs">{row.ratio}</Mono>
+                  <SegmentedProgress className="h-1.5 flex-1" segments={row.cells.flatMap((c, i) =>
+                    c.status === 'NOT_ASSIGNED' ? [] : [{ key: c.assignmentId, label: assignments[i]!.title, status: c.status }],
+                  )} />
+                </div>
               </th>
               {row.cells.map((cell, i) => (
                 <td key={cell.assignmentId} className="border-b border-line px-3 py-3 text-center group-hover:bg-slate-50">
                   <StatusCell cell={cell} title={assignments[i]?.title ?? ''} />
                 </td>
               ))}
-              <td className="border-b border-line px-4 py-3 text-right group-hover:bg-slate-50">
-                <Mono className="text-ink">{row.ratio}</Mono>
-              </td>
             </tr>
           ))}
         </tbody>
@@ -129,11 +132,29 @@ function Legend() {
 }
 
 export function TrackingPage() {
+  const location = useLocation()
+  return <TrackingWorkspace key={location.key} />
+}
+
+function TrackingWorkspace() {
   const { data, isPending, isError, refetch } = useAdminOverview()
+  const [params] = useSearchParams()
+  const [view, setView] = useState(params.get('view') === 'ungrouped' ? 'students' : 'groups')
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState(params.get('view') === 'ungrouped' ? 'NO_GROUP' : '')
+  const matches = (text: string, cells: MatrixCell[]) =>
+    text.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!filter || filter === 'NO_GROUP' || cells.some((c) => c.status === filter))
+  const groups = data?.groupMatrix.filter((g) =>
+    matches([g.name, ...g.members.flatMap((m) => [m.fullName, m.studentCode])].join(' '), g.statuses),
+  ) ?? []
+  const students = data?.studentMatrix.filter((s) =>
+    (filter !== 'NO_GROUP' || !s.group) && matches([s.fullName, s.studentCode, s.group?.name].join(' '), s.statuses),
+  ) ?? []
 
   return (
     <>
-      <PageHeader title="Submission tracking" description="Who has confirmed what, by group and by student." />
+      <PageHeader title="Submission tracking" description="Select an assignment title to see who confirmed each step." />
       {isPending ? (
         <Skeleton className="h-96 rounded-xl" />
       ) : isError ? (
@@ -155,13 +176,27 @@ export function TrackingPage() {
           </EmptyState>
         </Panel>
       ) : (
-        <Tabs defaultValue="groups">
-          <TabsList className="mb-4">
-            <TabsTrigger value="groups">By group ({data.groupMatrix.length})</TabsTrigger>
-            <TabsTrigger value="students">By student ({data.studentMatrix.length})</TabsTrigger>
-          </TabsList>
+        <Tabs value={view} onValueChange={(value) => { setView(value); setFilter(''); setQuery('') }}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <TabsList>
+              <TabsTrigger value="groups">By group ({data.groupMatrix.length})</TabsTrigger>
+              <TabsTrigger value="students">By student ({data.studentMatrix.length})</TabsTrigger>
+            </TabsList>
+            <div className="flex w-full gap-2 sm:w-auto">
+              <Input type="search" className="min-w-0 sm:w-60" aria-label="Search by name or ID" placeholder="Search name or ID" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <select className="max-w-[48%] rounded-lg border border-slate-300 bg-white px-2 text-sm" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}>
+                <option value="">All statuses</option>
+                <option value="OVERDUE">Overdue</option>
+                <option value="ACKNOWLEDGED">Awaiting confirmation</option>
+                <option value="PENDING">Pending</option>
+                <option value="SUBMITTED">Submitted</option>
+                {view === 'students' && <option value="NO_GROUP">No group</option>}
+              </select>
+            </div>
+          </div>
           <Panel>
             <Legend />
+            <p className="px-4 pb-3 text-xs text-muted sm:hidden">Scroll sideways to see more assignments.</p>
             <div className="border-t border-line">
               <TabsContent value="groups">
                 {data.groupMatrix.length === 0 ? (
@@ -172,7 +207,7 @@ export function TrackingPage() {
                   <Matrix
                     assignments={data.assignments}
                     firstHeader="Group"
-                    rows={data.groupMatrix.map((g) => ({
+                    rows={groups.map((g) => ({
                       key: g.groupId,
                       ratio: `${g.submitted}/${g.targeted}`,
                       cells: g.statuses,
@@ -190,14 +225,14 @@ export function TrackingPage() {
                 <Matrix
                   assignments={data.assignments}
                   firstHeader="Student"
-                  rows={data.studentMatrix.map((s) => ({
+                  rows={students.map((s) => ({
                     key: s.userId,
                     ratio: `${s.submitted}/${s.targeted}`,
                     cells: s.statuses,
                     head: (
                       <>
                         <span className="block font-medium text-ink">{s.fullName}</span>
-                        <span className="flex gap-2 text-xs text-muted">
+                        <span className="flex flex-wrap gap-x-2 text-xs text-muted">
                           <Mono>{s.studentCode}</Mono>
                           <span className={s.group ? undefined : 'text-amber-700'}>{s.group?.name ?? 'No group'}</span>
                         </span>
@@ -207,6 +242,11 @@ export function TrackingPage() {
                 />
               </TabsContent>
             </div>
+            {(view === 'groups' ? !groups.length && data.groupMatrix.length > 0 : !students.length) && (
+              <EmptyState icon={<Table2 />} title="No matching rows" action={
+                <Button variant="secondary" onClick={() => { setQuery(''); setFilter('') }}>Clear filters</Button>
+              } />
+            )}
           </Panel>
         </Tabs>
       )}

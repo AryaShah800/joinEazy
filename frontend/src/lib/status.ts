@@ -37,7 +37,7 @@ export const STATUS_META: Record<
   },
   NOT_ASSIGNED: {
     label: 'Not assigned',
-    badge: 'bg-white text-slate-400 ring-slate-300/60',
+    badge: 'bg-white text-slate-600 ring-slate-300/60',
     segment: 'bg-slate-100',
     icon: MinusCircle,
   },

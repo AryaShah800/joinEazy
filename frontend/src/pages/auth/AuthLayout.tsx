@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
-import { SegmentedProgress, StatusLegend } from '@/components/status'
+import { UsersRound } from 'lucide-react'
+import { SegmentedProgress, StatusBadge } from '@/components/status'
 
 const SAMPLE = [
   { key: 'a', status: 'SUBMITTED', label: 'Relational Schema Design' },
@@ -11,37 +12,46 @@ const SAMPLE = [
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
+    <main className="grid min-h-dvh lg:grid-cols-[46%_54%]">
+      <div className="flex flex-col bg-white px-6 py-7 sm:px-12 sm:py-10">
         <Logo />
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
-          <div className="mt-8">{children}</div>
+        <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10 lg:pb-24">
+          <h1 className="text-3xl font-bold tracking-[-0.04em] sm:text-[34px]">{title}</h1>
+          <p className="mt-2 text-muted">{subtitle}</p>
+          <div className="mt-7 [&_input]:h-11 [&_button]:h-11">{children}</div>
         </div>
       </div>
-
-      <aside className="hidden border-l border-line bg-white lg:flex lg:flex-col lg:justify-center lg:px-16">
-        <div className="max-w-md">
-          <p className="text-3xl leading-tight font-semibold tracking-tight text-balance">
-            Your group’s whole term, in one line.
+      <aside className="grid-paper grid place-items-center border-line bg-indigo-50/60 px-5 py-10 lg:border-l lg:px-12">
+        <div className="w-full max-w-[540px]">
+          <h2 className="text-[32px] leading-[1.08] font-bold tracking-[-0.05em] lg:text-[clamp(40px,3.7vw,56px)]">
+            Group projects,<br /><span className="text-indigo-600">from start to sign-off.</span>
+          </h2>
+          <p className="mt-4 max-w-lg leading-relaxed text-slate-600 sm:text-base">
+            Form a group, upload your work to OneDrive, then confirm in two steps.
+            Professors can track every group’s progress.
           </p>
-          <p className="mt-3 text-base text-muted text-pretty">
-            Form a group, upload to the assignment’s OneDrive folder, then confirm in two steps. Professors see every
-            group and every student update as it happens.
-          </p>
-          <div className="mt-10 rounded-xl border border-line bg-page p-5">
-            <div className="flex items-baseline justify-between">
-              <span className="text-sm font-medium">Alpha Builders</span>
-              <span className="font-mono text-sm tabular-nums text-muted">2/4</span>
+          <img src="/campus.svg" alt="" width="640" height="198" className="mt-6 w-full" />
+          <div className="relative -mt-1 rounded-2xl border border-line bg-white p-4 shadow-[0_18px_45px_-16px_#3730a338] sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-indigo-700"><UsersRound size={20} /></span>
+              <div>
+                <p className="eyebrow">Example group</p>
+                <p className="text-base font-semibold tracking-tight">Alpha Builders</p>
+              </div>
+              <span className="ml-auto font-mono text-xl font-semibold">2/4</span>
             </div>
-            <SegmentedProgress segments={[...SAMPLE]} className="mt-3 h-3" />
-            <div className="mt-4">
-              <StatusLegend statuses={['SUBMITTED', 'ACKNOWLEDGED', 'PENDING']} />
-            </div>
+            <SegmentedProgress segments={[...SAMPLE]} className="my-4 h-3" />
+            <ul className="divide-y divide-line">
+              {SAMPLE.map((item) => (
+                <li key={item.key} className="flex flex-wrap items-center justify-between gap-1 py-2 last:pb-0">
+                  <span className="text-[13px] font-medium sm:text-sm">{item.label}</span>
+                  <StatusBadge status={item.status} />
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </aside>
-    </div>
+    </main>
   )
 }
