@@ -8,6 +8,10 @@ export const pool = new pg.Pool({
   max: env.isProduction ? 5 : 10,
 });
 
+// An idle client whose connection drops (e.g. Neon scaling to zero) emits 'error' on the pool;
+// unhandled, that crashes the process. The pool discards the client and reconnects on demand.
+pool.on('error', (err) => console.error('idle database client error:', err.message));
+
 // On Vercel Fluid compute, lets idle connections close before an instance is suspended.
 if (process.env.VERCEL) attachDatabasePool(pool);
 
@@ -21,15 +25,17 @@ export function withReadSnapshot(fn) {
 
 export async function withTransaction(fn, begin = 'BEGIN') {
   const client = await pool.connect();
+  let broken;
   try {
     await client.query(begin);
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
   } catch (err) {
-    await client.query('ROLLBACK');
+    // A failed ROLLBACK means the connection is unusable: keep the original error, and destroy the client.
+    await client.query('ROLLBACK').catch((rollbackErr) => (broken = rollbackErr));
     throw err;
   } finally {
-    client.release();
+    client.release(broken);
   }
 }

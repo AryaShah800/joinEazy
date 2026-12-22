@@ -16,6 +16,11 @@ const PG_ERRORS = {
   23514: [400, 'BAD_REQUEST', 'The data violates a validation rule.'],
 };
 
+// Network failures reaching Postgres, plus SQLSTATE classes 08 (connection) and 57P (server shutting down/starting).
+const DB_UNAVAILABLE_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', 'EAI_AGAIN', '53300']);
+const isDbUnavailable = (err) =>
+  typeof err.code === 'string' && (DB_UNAVAILABLE_CODES.has(err.code) || /^(08|57P)/.test(err.code));
+
 function send(res, status, code, message, details) {
   res.status(status).json({ error: details ? { code, message, details } : { code, message } });
 }
@@ -39,6 +44,11 @@ export function errorHandler(err, req, res, _next) {
   if (pg) {
     const [status, code, fallback] = pg;
     return send(res, status, code, CONSTRAINT_MESSAGES[err.constraint] ?? fallback);
+  }
+
+  if (isDbUnavailable(err)) {
+    console.error('database unavailable:', err.code, err.message);
+    return send(res, 503, 'SERVICE_UNAVAILABLE', 'The service is temporarily unavailable. Please try again in a moment.');
   }
 
   console.error(err);
