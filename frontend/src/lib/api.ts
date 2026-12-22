@@ -54,12 +54,10 @@ export async function apiFetch<T>(path: string, options: { method?: Method; body
   if (!response.ok) {
     const error = payload?.error
     if (response.status === 401 && token) onUnauthorized?.()
-    throw new ApiError(
-      response.status,
-      error?.code ?? 'UNKNOWN_ERROR',
-      error?.message ?? `Request failed (${response.status}).`,
-      error?.details,
-    )
+    // A 5xx without our error body comes from a proxy (Vite, nginx, Vercel) when the API itself is down.
+    const fallback =
+      response.status >= 500 ? 'The server is unavailable right now. Please try again in a moment.' : `Request failed (${response.status}).`
+    throw new ApiError(response.status, error?.code ?? 'UNKNOWN_ERROR', error?.message ?? fallback, error?.details)
   }
   return payload as T
 }

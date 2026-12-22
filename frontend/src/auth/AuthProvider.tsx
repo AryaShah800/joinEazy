@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { apiFetch, setUnauthorizedHandler, tokenStore } from '@/lib/api'
+import { ApiError, apiFetch, setUnauthorizedHandler, tokenStore } from '@/lib/api'
 import type { User } from '@/lib/types'
 import { AuthContext, type AuthContextValue } from './context'
 
@@ -25,6 +25,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [signOut])
 
+  const [sessionCheck, setSessionCheck] = useState(0)
+  const retrySession = useCallback(() => {
+    setStatus('loading')
+    setSessionCheck((n) => n + 1)
+  }, [])
+
   useEffect(() => {
     if (!tokenStore.get()) return
     apiFetch<{ user: User }>('/auth/me')
@@ -32,8 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(user)
         setStatus('authenticated')
       })
-      .catch(() => signOut())
-  }, [signOut])
+      // Only a rejected token ends the session; an outage or network error must not log the user out.
+      .catch((err) => (err instanceof ApiError && err.status === 401 ? signOut() : setStatus('unavailable')))
+  }, [signOut, sessionCheck])
 
   // Query keys aren't scoped by user, so a new identity must never inherit the previous one's cache.
   const accept = useCallback(
@@ -56,8 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register: (input) =>
         apiFetch<{ token: string; user: User }>('/auth/register', { method: 'POST', body: input }).then(accept),
       logout: signOut,
+      retrySession,
     }),
-    [status, user, accept, signOut],
+    [status, user, accept, signOut, retrySession],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

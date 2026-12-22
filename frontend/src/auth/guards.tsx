@@ -1,5 +1,7 @@
+import { ServerCrash } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { Skeleton } from '@/components/ui/misc'
+import { Button } from '@/components/ui/button'
+import { EmptyState, Skeleton } from '@/components/ui/misc'
 import type { Role } from '@/lib/types'
 import { homePathFor, useAuth } from './context'
 
@@ -22,10 +24,33 @@ function FullPageSkeleton() {
   )
 }
 
+function ServerUnavailable() {
+  const { retrySession, logout } = useAuth()
+  return (
+    <div className="grid min-h-dvh place-items-center bg-page p-4">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-white">
+        <EmptyState
+          icon={<ServerCrash />}
+          title="Can’t reach Joineazy"
+          action={
+            <div className="flex gap-2">
+              <Button onClick={retrySession}>Try again</Button>
+              <Button variant="secondary" onClick={logout}>Sign out</Button>
+            </div>
+          }
+        >
+          The server isn’t responding right now. You’re still signed in, so try again in a moment.
+        </EmptyState>
+      </div>
+    </div>
+  )
+}
+
 export function RequireRole({ role }: { role: Role }) {
   const { status, user } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <FullPageSkeleton />
+  if (status === 'unavailable') return <ServerUnavailable />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   if (user.role !== role) return <Navigate to={homePathFor(user)} replace />
   return <Outlet />
@@ -34,6 +59,7 @@ export function RequireRole({ role }: { role: Role }) {
 export function PublicOnly() {
   const { status, user } = useAuth()
   if (status === 'loading') return <FullPageSkeleton />
+  if (status === 'unavailable') return <ServerUnavailable />
   if (user) return <Navigate to={homePathFor(user)} replace />
   return <Outlet />
 }
@@ -41,5 +67,6 @@ export function PublicOnly() {
 export function HomeRedirect() {
   const { status, user } = useAuth()
   if (status === 'loading') return <FullPageSkeleton />
+  if (status === 'unavailable') return <ServerUnavailable />
   return <Navigate to={user ? homePathFor(user) : '/login'} replace />
 }

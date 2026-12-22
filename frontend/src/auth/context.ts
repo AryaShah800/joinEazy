@@ -9,8 +9,10 @@ export interface RegisterInput {
 }
 
 export interface AuthContextValue {
-  status: 'loading' | 'authenticated' | 'anonymous'
+  // `unavailable`: a saved session couldn't be checked because the server is down; the token is kept.
+  status: 'loading' | 'authenticated' | 'anonymous' | 'unavailable'
   user: User | null
+  retrySession: () => void
   login: (email: string, password: string) => Promise<User>
   register: (input: RegisterInput) => Promise<User>
   logout: () => void
