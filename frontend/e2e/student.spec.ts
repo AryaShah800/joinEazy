@@ -1,63 +1,110 @@
-import { expect, signInAsDemo, signOut, test } from './fixtures'
+import type { Page } from '@playwright/test'
+import { expect, signIn, signInAsDemo, signOut, test } from './fixtures'
 
-test('student invites a classmate, confirms a submission in two steps, and sees progress update', async ({ page, allowFailedRequest }) => {
+const courseCard = (code: string) => new RegExp(`${code}.*submitted`)
+
+// The dashboard links to assignments too, so wait for the course page before clicking one.
+async function openCourse(page: Page, code: string) {
+  await page.getByRole('main').getByRole('link', { name: courseCard(code) }).click()
+  await page.waitForURL('**/student/courses/*')
+  await expect(page.getByRole('tab', { name: /Assignments/ })).toBeVisible()
+}
+
+test('dashboard shows enrolled courses, and a course opens its assignments', async ({ page }) => {
   await signInAsDemo(page, 'student')
-  await expect(page.getByText('2/4')).toBeVisible()
-  await expect(page.getByRole('img', { name: '2 of 4 assignments submitted' })).toBeVisible()
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: courseCard('CS301') })).toContainText('You lead Alpha Builders')
+  await expect(main.getByRole('link', { name: courseCard('CS340') })).toContainText('Member of Query Crew')
+  await openCourse(page, 'CS301')
+  await expect(page.getByRole('heading', { name: 'Full-Stack Engineering' })).toBeVisible()
+  await expect(page.getByRole('img', { name: '2 of 5 assignments submitted' })).toBeVisible()
+  await expect(main.getByRole('link', { name: /Git Workflow Reflection.*Individual/ })).toBeVisible()
+  await expect(main.getByRole('link', { name: /React Dashboard UI.*Group/ })).toBeVisible()
+})
 
-  await page.goto('/student/group')
+test('a leader signs off group work in two steps, and members see it', async ({ page }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'CS301')
+  await page.getByRole('link', { name: /React Dashboard UI/ }).click()
+  const progress = page.getByRole('progressbar', { name: 'Submission progress' })
+  await expect(progress).toHaveAttribute('aria-valuenow', '0')
+
+  await page.getByRole('button', { name: 'Acknowledge upload' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  await dialog.getByRole('checkbox').click()
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(dialog.getByText('Step 2 of 2')).toBeVisible()
+
+  // Closing part-way keeps step 1.
+  await page.keyboard.press('Escape')
+  await expect(progress).toHaveAttribute('aria-valuenow', '50')
+  await page.getByRole('button', { name: 'Confirm submission' }).click()
+  await dialog.getByLabel(/Note for your professor/).fill('Final build is report-v3.pdf')
+  await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
+
+  await expect(page.getByRole('heading', { name: 'Your group has submitted' })).toBeVisible()
+  await expect(progress).toHaveAttribute('aria-valuenow', '100')
+  const url = page.url()
+
+  await signOut(page)
+  await signIn(page, 'diya@joineazy.edu')
+  await page.goto(url)
+  await expect(page.getByRole('heading', { name: 'Your group has submitted' })).toBeVisible()
+  await expect(page.getByText('Final build is report-v3.pdf')).toBeVisible()
+})
+
+test('a member can’t sign off, and their open page updates when the leader does', async ({ page, request }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'CS340')
+  await page.getByRole('link', { name: /Query Optimization Lab/ }).click()
+  await expect(page.getByText('Only Diya Sharma can sign off.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm submission' })).toHaveCount(0)
+
+  const login = await request.post('/api/auth/login', { data: { email: 'diya@joineazy.edu', password: 'Student@1234' } })
+  const { token } = await login.json()
+  const id = page.url().split('/').at(-1)
+  const res = await request.post(`/api/assignments/${id}/submission/confirm`, { headers: { Authorization: `Bearer ${token}` }, data: {} })
+  expect(res.status()).toBe(200)
+  await expect(page.getByRole('heading', { name: 'Your group has submitted' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Diya Sharma submitted Query Optimization Lab for your group.')).toBeVisible()
+})
+
+test('a student signs off individual work for themselves', async ({ page }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'DS210')
+  await page.getByRole('link', { name: /Chart Critique/ }).click()
+  await page.getByRole('button', { name: 'Acknowledge upload' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox', { name: 'Yes, I have submitted my work to OneDrive' }).click()
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(dialog.getByText('Aarav Mehta')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'You’ve submitted' })).toBeVisible()
+})
+
+test('group page adds an enrolled classmate and explains failures', async ({ page, allowFailedRequest }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'CS301')
+  await page.getByRole('tab', { name: 'My group' }).click()
   const identifier = page.getByLabel('Email or student ID')
   allowFailedRequest('/members')
   await identifier.fill('ST-999')
   await page.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByText('No student found with that email or ID.')).toBeVisible()
-
   await identifier.fill('st-106')
   await page.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByText('Ananya Rao', { exact: true })).toBeVisible()
-
-  await page.goto('/student/assignments')
-  const card = page.locator('article', { hasText: 'React Dashboard UI' })
-  await card.getByRole('button', { name: 'Confirm upload' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('Step 1 of 2')).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Continue' })).toBeDisabled()
-  await dialog.getByRole('checkbox').click()
-  await dialog.getByRole('button', { name: 'Continue' }).click()
-
-  await expect(dialog.getByText('Step 2 of 2')).toBeVisible()
-  await expect(dialog.getByText('Alpha Builders', { exact: true })).toBeVisible()
-  await dialog.getByLabel(/Note for your professor/).fill('Final build is report-v3.pdf')
-  await dialog.getByRole('button', { name: 'Confirm final submission' }).click()
-
-  await expect(page.getByText('Submission confirmed for React Dashboard UI')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Submitted (3)' })).toBeVisible()
-  await page.goto('/student')
-  await expect(page.getByText('3/4')).toBeVisible()
 })
 
-test('a step-1 acknowledgement resumes at step 2 after the dialog is closed', async ({ page }) => {
+test('a new student starts clean, enrols, forms a group and can then submit', async ({ page }) => {
   await signInAsDemo(page, 'student')
-  await page.goto('/student/assignments')
-  const card = page.locator('article', { hasText: 'System Design Report' })
-  await card.getByRole('button', { name: 'Confirm upload' }).click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('checkbox').click()
-  await dialog.getByRole('button', { name: 'Continue' }).click()
-  await expect(dialog.getByText('Step 2 of 2')).toBeVisible()
-  await page.keyboard.press('Escape')
-
-  await expect(card.getByText('You confirmed the upload. Final confirmation pending.')).toBeVisible()
-  await card.getByRole('button', { name: 'Final confirmation' }).click()
-  await expect(dialog.getByText('Step 2 of 2')).toBeVisible()
-})
-
-test('a new student switching in without a reload sees none of the previous user’s data', async ({ page }) => {
-  await signInAsDemo(page, 'student')
-  await expect(page.getByText('Alpha Builders').first()).toBeVisible()
+  await expect(page.getByText('You lead Alpha Builders')).toBeVisible()
   await signOut(page)
 
   await page.getByRole('link', { name: 'Create an account' }).click()
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByText('Enter your full name.')).toBeVisible()
   const stamp = Date.now().toString().slice(-6)
   await page.getByLabel('Full name').fill('Test Student')
   await page.getByLabel('University email').fill(`t${stamp}@joineazy.edu`)
@@ -66,8 +113,15 @@ test('a new student switching in without a reload sees none of the previous user
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.waitForURL('**/student')
 
-  await expect(page.getByText('You’re not in a group yet')).toBeVisible()
+  await expect(page.getByText('Enrol in your first course')).toBeVisible()
   await expect(page.getByText('Alpha Builders')).toHaveCount(0)
-  await page.goto('/student/assignments')
-  await expect(page.getByRole('link', { name: 'Join a group to submit' }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Enrol in Database Systems' }).click()
+  await openCourse(page, 'CS340')
+  await page.getByRole('link', { name: 'Set up your group' }).click()
+  await page.getByLabel('Group name').fill('Solo Squad')
+  await page.getByRole('button', { name: 'Create group' }).click()
+  await expect(page.getByRole('heading', { name: 'Solo Squad' })).toBeVisible()
+  await page.getByRole('tab', { name: /Assignments/ }).click()
+  await page.getByRole('link', { name: /Query Optimization Lab/ }).click()
+  await expect(page.getByRole('button', { name: 'Acknowledge upload' })).toBeVisible()
 })

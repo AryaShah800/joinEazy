@@ -52,6 +52,14 @@ export async function signInAsDemo(page: Page, role: 'student' | 'professor') {
   await page.waitForURL(role === 'student' ? '**/student' : '**/professor')
 }
 
+export async function signIn(page: Page, email: string, password = 'Student@1234') {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.waitForURL(/\/(student|professor)$/)
+}
+
 export async function signOut(page: Page) {
   const menu = page.getByRole('button', { name: 'Open navigation' })
   if (await menu.isVisible()) await menu.click()
