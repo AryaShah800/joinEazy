@@ -2,7 +2,7 @@ import { ArrowRight, GraduationCap, Presentation } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
-import { authInput, authSubmit } from './AuthLayout'
+import { authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
 import { PasswordInput } from './PasswordInput'
 import { SlowServerNotice } from './SlowServerNotice'
@@ -36,13 +36,13 @@ export function LoginPage() {
     <div
       role="group"
       aria-label="Demo accounts"
-      className="mt-4 grid grid-cols-2 gap-1 border-t border-line pt-3"
+      className="mt-3 grid grid-cols-2 gap-1 border-t border-slate-300 pt-2"
     >
       {(['student', 'professor'] as const).map((role) => (
         <Button
           key={role}
           variant="ghost"
-          className="min-h-11 gap-1.5 px-1 text-[13px] font-medium min-[375px]:gap-2 min-[375px]:text-sm [&_svg]:size-[18px] max-[350px]:[&_svg:not(.animate-spin)]:hidden"
+          className="min-h-11 gap-1.5 px-1 text-[13px] font-medium hover:bg-indigo-100 hover:text-indigo-700"
           onClick={() => openDemo(role)}
           loading={pending === role}
           disabled={pending !== null}
@@ -61,7 +61,6 @@ export function LoginPage() {
           {(props) => (
             <Input
               {...props}
-              className={authInput}
               type="email"
               autoComplete="email"
               value={email}

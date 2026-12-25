@@ -5,8 +5,9 @@ import { useAuth, type RegisterInput } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
-import { authInput, authSubmit } from './AuthLayout'
+import { authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
+import { PasswordInput } from './PasswordInput'
 
 type Errors = Partial<Record<keyof RegisterInput | 'form', string>>
 
@@ -68,15 +69,14 @@ export function RegisterPage() {
 
   return (
     <GoogleAuth text="signup_with">
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 [&_input]:h-11" noValidate>
+      <form onSubmit={onSubmit} className="flex flex-col gap-3 [@media(min-height:760px)]:gap-4" noValidate>
         <Field label="Full name" error={errors.fullName}>
-          {(props) => <Input {...props} className={authInput} autoComplete="name" maxLength={80} value={input.fullName} onChange={set('fullName')} />}
+          {(props) => <Input {...props} autoComplete="name" maxLength={80} value={input.fullName} onChange={set('fullName')} />}
         </Field>
         <Field label="Email" error={errors.email}>
           {(props) => (
             <Input
               {...props}
-              className={authInput}
               type="email"
               autoComplete="email"
               placeholder="you@joineazy.edu"
@@ -87,12 +87,12 @@ export function RegisterPage() {
         </Field>
         <Field label="Student ID" error={errors.studentCode}>
           {(props) => (
-            <Input {...props} className={`${authInput} font-mono uppercase`} placeholder="ST-201" value={input.studentCode} onChange={set('studentCode')} />
+            <Input {...props} className="font-mono uppercase" placeholder="ST-201" value={input.studentCode} onChange={set('studentCode')} />
           )}
         </Field>
         <Field label="Password" error={errors.password} hint="At least 8 characters.">
           {(props) => (
-            <Input {...props} className={authInput} type="password" autoComplete="new-password" value={input.password} onChange={set('password')} />
+            <PasswordInput {...props} autoComplete="new-password" value={input.password} onChange={set('password')} />
           )}
         </Field>
         <Button type="submit" className={authSubmit} loading={pending}>

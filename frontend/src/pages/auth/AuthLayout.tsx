@@ -1,63 +1,26 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Logo } from '@/components/Logo'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import './auth.css'
 
-export const authInput = 'h-[52px] border-[#818da1] px-3.5 sm:text-base hover:border-navy'
-export const authSubmit = 'min-h-[52px] w-full gap-2.5 text-base font-bold [&_svg]:size-5'
+export const authSubmit = 'min-h-11 w-full gap-2.5 text-base [&_svg]:size-[18px]'
 
-const coursework = [
-  { code: 'CS301', assignment: 'React Dashboard UI', day: 'Monday' },
-  { code: 'DS210', assignment: 'Chart Critique', day: 'Tuesday' },
-  { code: 'CS340', assignment: 'Query Optimization Lab', day: 'Thursday' },
-]
-
-function CourseFiles() {
-  return (
-    <div className="course-files" aria-hidden inert>
-      {coursework.map(({ code, assignment, day }) => (
-        <div className="course-file" key={code}>
-          <div className="file-tab">
-            {code}
-            <svg viewBox="0 0 120 100" preserveAspectRatio="none" fill="currentColor">
-              <path d="M0 0H8Q20 0 29 11L91 89Q100 100 112 100H0Z" />
-            </svg>
-          </div>
-          <div className="file-deadline">
-            {assignment}
-            <span className="h-px flex-1 bg-current opacity-50" />
-            <span className="font-mono">Due {day}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-interface Props {
-  title: string
-  children: ReactNode
-}
-
-export function AuthLayout({ title, children }: Props) {
-  const signingIn = title === 'Sign in'
-  usePageTitle(signingIn ? 'Sign in to Joineazy' : title)
+export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
+  usePageTitle(title)
 
   return (
-    <main className="auth-page grid min-h-dvh bg-white text-navy">
-      <header className="auth-header bg-navy text-white">
-        <Logo inverse />
-        <CourseFiles />
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#eff4ff] px-4 py-2 text-navy min-[375px]:px-6">
+      <header className="mb-3 flex [@media(min-height:720px)]:mb-6">
+        <Link to="/" className="inline-flex min-h-11 items-center rounded-md">
+          <Logo />
+        </Link>
       </header>
-      <div className="flex min-w-0 items-center justify-center px-5 py-4 min-[375px]:px-6 sm:p-8">
-        {/* The official Google button has a maximum width of 400px. */}
-        <div className="w-full max-w-[400px]">
-          <h1 className={`leading-[1.04] font-bold tracking-[-0.055em] text-balance ${signingIn ? 'mb-7 text-5xl sm:mb-8 sm:text-6xl' : 'mb-6 text-4xl sm:text-[44px]'}`}>
-            {title}
-          </h1>
-          {children}
-        </div>
-      </div>
-    </main>
+      <main className="w-full max-w-[400px]">
+        <h1 className="mb-4 text-center text-[28px] leading-9 font-bold tracking-[-0.035em] text-balance [@media(min-height:720px)]:mb-6">
+          {title}
+        </h1>
+        {children}
+      </main>
+    </div>
   )
 }

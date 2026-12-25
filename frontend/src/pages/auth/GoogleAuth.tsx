@@ -5,7 +5,8 @@ import { GoogleButton } from '@/components/GoogleButton'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
-import { AuthLayout, authInput, authSubmit } from './AuthLayout'
+import { AuthLayout, authSubmit } from './AuthLayout'
+import { PasswordInput } from './PasswordInput'
 
 type Step = { credential: string; needs: 'password' | 'studentCode'; message: string }
 
@@ -61,23 +62,23 @@ export function GoogleAuth({ text, children, demos, notice }: Props) {
 
   if (!step) {
     return (
-      <AuthLayout title={registering ? 'Create a student account' : 'Sign in'}>
+      <AuthLayout title={registering ? 'Create a student account' : 'Sign in to Joineazy'}>
         {children}
         <div className="[&>div]:mt-0">
           {/* GoogleButton renders nothing when unavailable and an empty slot while loading. */}
-          <span className="flex h-12 items-center gap-4 text-sm text-muted last:hidden has-[+div:empty]:invisible">
-            <span className="h-px flex-1 bg-line" />
+          <span className="flex h-10 items-center gap-4 text-sm text-muted last:hidden has-[+div:empty]:invisible [@media(min-height:720px)]:h-12">
+            <span className="h-px flex-1 bg-slate-300" />
             or
-            <span className="h-px flex-1 bg-line" />
+            <span className="h-px flex-1 bg-slate-300" />
           </span>
           <GoogleButton text={text} onCredential={(credential) => void submit(credential)} />
         </div>
         {alert}
-        <p className="mt-2 text-center text-muted">
+        <p className="mt-1 text-center text-muted">
           {registering ? 'Already registered?' : 'New student?'}{' '}
           <Link
             to={registering ? '/login' : '/register'}
-            className="inline-flex min-h-11 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-indigo-700"
+            className="inline-flex min-h-11 min-w-11 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-indigo-700"
           >
             {registering ? 'Sign in' : 'Create an account'}
           </Link>
@@ -93,18 +94,20 @@ export function GoogleAuth({ text, children, demos, notice }: Props) {
     if (step) void submit(step.credential, { [step.needs]: value })
   }
 
+  const needsPassword = step.needs === 'password'
+  const StepInput = needsPassword ? PasswordInput : Input
+
   return (
-    <AuthLayout title={step.needs === 'password' ? 'Link Google account' : 'Create a student account'}>
+    <AuthLayout title={needsPassword ? 'Link Google account' : 'Create a student account'}>
       <form key={step.needs} onSubmit={onSubmit} className="flex flex-col gap-4">
         <p role="status" className="text-muted">{step.message}</p>
-        <Field label={step.needs === 'password' ? 'Password' : 'Student ID'}>
+        <Field label={needsPassword ? 'Password' : 'Student ID'}>
           {(props) => (
-            <Input
+            <StepInput
               {...props}
-              type={step.needs === 'password' ? 'password' : 'text'}
-              placeholder={step.needs === 'studentCode' ? 'ST-201' : undefined}
-              autoComplete={step.needs === 'password' ? 'current-password' : 'off'}
-              className={step.needs === 'studentCode' ? `${authInput} font-mono uppercase` : authInput}
+              placeholder={needsPassword ? undefined : 'ST-201'}
+              autoComplete={needsPassword ? 'current-password' : 'off'}
+              className={needsPassword ? undefined : 'font-mono uppercase'}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               autoFocus
