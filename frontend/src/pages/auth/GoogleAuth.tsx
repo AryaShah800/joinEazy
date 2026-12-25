@@ -1,11 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { pathAfterSignIn, useAuth } from '@/auth/context'
 import { GoogleButton } from '@/components/GoogleButton'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
-import { AuthLayout, authInput, authRow, authSubmit } from './AuthLayout'
+import { AuthLayout, authInput, authSubmit } from './AuthLayout'
 
 type Step = { credential: string; needs: 'password' | 'studentCode'; message: string }
 
@@ -17,6 +17,7 @@ const NEEDS: Record<string, Step['needs'] | undefined> = {
 interface Props {
   text?: 'signin_with' | 'signup_with'
   children: ReactNode
+  demos?: ReactNode
   notice?: ReactNode
 }
 
@@ -24,7 +25,7 @@ interface Props {
  * Wraps a sign-in or sign-up form and adds the Google button under it. When the API needs one more
  * detail (a student ID, or the password of an existing account), that question replaces the form.
  */
-export function GoogleAuth({ text, children, notice }: Props) {
+export function GoogleAuth({ text, children, demos, notice }: Props) {
   const registering = text === 'signup_with'
   const { google } = useAuth()
   const navigate = useNavigate()
@@ -53,21 +54,35 @@ export function GoogleAuth({ text, children, notice }: Props) {
   }
 
   const alert = error && (
-    <p role="alert" className="col-span-full mt-3 text-sm text-rose-600">
+    <p role="alert" className="mt-3 text-sm text-rose-600">
       {error}
     </p>
   )
 
   if (!step) {
     return (
-      <AuthLayout title={registering ? 'Create a student account' : 'Sign in'} registering={registering}>
+      <AuthLayout title={registering ? 'Create a student account' : 'Sign in'}>
         {children}
-        <div className={authRow}>
-          <div className="min-w-0 max-w-[400px]">
-            <GoogleButton text={text} onCredential={(credential) => void submit(credential)} />
-          </div>
+        <div className="[&>div]:mt-0">
+          {/* GoogleButton renders nothing when unavailable and an empty slot while loading. */}
+          <span className="flex h-11 items-center gap-3 text-sm text-slate-300 last:hidden has-[+div:empty]:invisible">
+            <span className="h-px flex-1 bg-white/25" />
+            or
+            <span className="h-px flex-1 bg-white/25" />
+          </span>
+          <GoogleButton text={text} onCredential={(credential) => void submit(credential)} />
         </div>
         {alert}
+        <p className="mt-2 text-center text-slate-300">
+          {registering ? 'Already registered?' : 'New student?'}{' '}
+          <Link
+            to={registering ? '/login' : '/register'}
+            className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-white"
+          >
+            {registering ? 'Sign in' : 'Create an account'}
+          </Link>
+        </p>
+        {demos}
         {notice}
       </AuthLayout>
     )
@@ -79,9 +94,9 @@ export function GoogleAuth({ text, children, notice }: Props) {
   }
 
   return (
-    <AuthLayout title={step.needs === 'password' ? 'Link Google account' : 'Create a student account'} registering={registering}>
-      <form onSubmit={onSubmit} className={`${authRow} items-start border-b border-line py-6 md:py-10`}>
-        <p role="status" className="col-span-full text-slate-200">{step.message}</p>
+    <AuthLayout title={step.needs === 'password' ? 'Link Google account' : 'Create a student account'}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <p role="status" className="text-slate-200">{step.message}</p>
         <Field label={step.needs === 'password' ? 'Password' : 'Student ID'}>
           {(props) => (
             <Input
@@ -97,13 +112,13 @@ export function GoogleAuth({ text, children, notice }: Props) {
             />
           )}
         </Field>
-        <div className="grid grid-cols-2 gap-3 md:col-span-2 md:justify-self-end">
-          <Button type="submit" className={`${authSubmit} justify-center md:w-44`} loading={pending}>
+        <div className="grid gap-2">
+          <Button type="submit" className={authSubmit} loading={pending}>
             Continue
           </Button>
           <Button
-            variant="secondary"
-            className="min-h-12 border-slate-400 bg-transparent text-white hover:border-white hover:bg-white/10 active:bg-white/15 md:mt-[26px] md:w-44"
+            variant="ghost"
+            className="min-h-11 text-slate-200 hover:bg-white/10 active:bg-white/15"
             disabled={pending}
             onClick={() => {
               setStep(null)

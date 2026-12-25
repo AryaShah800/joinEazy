@@ -41,7 +41,7 @@ export function Portrait({ role }: { role: 'student' | 'professor' }) {
     <svg
       viewBox="0 0 80 80"
       aria-hidden
-      className={`hidden size-11 shrink-0 overflow-hidden min-[380px]:block lg:size-16 xl:size-[72px] ${student ? 'rounded-full bg-[#adcaff]' : 'rounded-t-full rounded-b-lg bg-[#f3a76b]'}`}
+      className={`shrink-0 overflow-hidden max-[360px]:hidden ${student ? 'rounded-full bg-[#adcaff]' : 'rounded-t-full rounded-b-sm bg-[#f3a76b]'}`}
     >
       {student ? <Student /> : <Professor />}
     </svg>

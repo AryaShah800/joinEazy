@@ -53,7 +53,7 @@ function Entrance() {
 
 export function Campus() {
   return (
-    <div aria-hidden className="pointer-events-none relative flex-1 overflow-hidden">
+    <div aria-hidden className="pointer-events-none relative min-h-16 flex-1 overflow-hidden">
       {/* Size the tower to the space left by the form. The wings continue beyond the viewBox on short screens. */}
       <svg viewBox="-720 0 1440 248" className="absolute bottom-0 left-1/2 h-full max-h-[clamp(13rem,34vw,26rem)] w-auto max-w-none -translate-x-1/2 overflow-visible">
         <defs>

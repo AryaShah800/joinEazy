@@ -5,7 +5,7 @@ import { useAuth, type RegisterInput } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
-import { authInput, authRow, authSubmit } from './AuthLayout'
+import { authInput, authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
 
 type Errors = Partial<Record<keyof RegisterInput | 'form', string>>
@@ -68,7 +68,7 @@ export function RegisterPage() {
 
   return (
     <GoogleAuth text="signup_with">
-      <form onSubmit={onSubmit} className={`${authRow} items-start pt-6 md:gap-y-8 md:pt-10`} noValidate>
+      <form onSubmit={onSubmit} className="flex flex-col gap-3 [&_input]:h-11" noValidate>
         <Field label="Full name" error={errors.fullName}>
           {(props) => <Input {...props} className={authInput} autoComplete="name" maxLength={80} value={input.fullName} onChange={set('fullName')} />}
         </Field>
@@ -85,7 +85,7 @@ export function RegisterPage() {
             />
           )}
         </Field>
-        <Field label="Student ID" error={errors.studentCode} className="md:col-start-1">
+        <Field label="Student ID" error={errors.studentCode}>
           {(props) => (
             <Input {...props} className={`${authInput} font-mono uppercase`} placeholder="ST-201" value={input.studentCode} onChange={set('studentCode')} />
           )}
@@ -99,7 +99,7 @@ export function RegisterPage() {
           Create account <ArrowRight aria-hidden />
         </Button>
         {errors.form && (
-          <p role="alert" className="text-sm text-rose-600 md:col-span-full">
+          <p role="alert" className="text-sm text-rose-600">
             {errors.form}
           </p>
         )}
