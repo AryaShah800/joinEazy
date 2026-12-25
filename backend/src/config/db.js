@@ -23,11 +23,13 @@ export function withReadSnapshot(fn) {
   return withTransaction(fn, 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
 }
 
+// Until autovacuum analyses fresh tables, Postgres overestimates the dashboard joins and spends seconds
+// JIT-compiling queries that read a few rows. SET LOCAL also works through Neon's transaction pooler.
 export async function withTransaction(fn, begin = 'BEGIN') {
   const client = await pool.connect();
   let broken;
   try {
-    await client.query(begin);
+    await client.query(`${begin}; SET LOCAL jit = off`);
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
