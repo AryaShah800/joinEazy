@@ -15,6 +15,7 @@ export interface AuthContextValue {
   retrySession: () => void
   login: (email: string, password: string) => Promise<User>
   register: (input: RegisterInput) => Promise<User>
+  google: (input: { credential: string; password?: string; studentCode?: string }) => Promise<User>
   logout: () => void
 }
 

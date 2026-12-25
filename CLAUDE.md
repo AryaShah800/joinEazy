@@ -12,7 +12,7 @@ Role-based full-stack app for Joineazy Task 1.
 - **Deployment:** frontend on Vercel; API on Vercel (Express function) with Neon PostgreSQL.
 
 ## Canonical PostgreSQL Schema
-1. `users` — `id` UUID PK, `full_name`, `email` UNIQUE (stored lowercase, CHECK `email = lower(email)`), `student_code` UNIQUE nullable (stored uppercase), `password_hash`, `role` CHECK IN (`STUDENT`,`ADMIN`), `created_at`. CHECK: `role = 'ADMIN' OR student_code IS NOT NULL`.
+1. `users` — `id` UUID PK, `full_name`, `email` UNIQUE (stored lowercase, CHECK `email = lower(email)`), `student_code` UNIQUE nullable (stored uppercase), `password_hash`, `google_id` UNIQUE nullable (migration 002), `role` CHECK IN (`STUDENT`,`ADMIN`), `created_at`. CHECK: `role = 'ADMIN' OR student_code IS NOT NULL`.
 2. `groups` — `id`, `name` (unique ignoring case), `created_by` → users RESTRICT, `created_at`.
 3. `group_members` — PK (`group_id`,`user_id`), `member_role` CHECK IN (`LEADER`,`MEMBER`), `joined_at`. **UNIQUE (`user_id`)**: a student belongs to at most one group. Partial unique index: one `LEADER` per group.
 4. `assignments` — `id`, `title`, `description`, `onedrive_url` (CHECK starts with `https://`), `due_date` TIMESTAMPTZ, `target_type` CHECK IN (`ALL`,`SPECIFIC_GROUPS`), `created_by`, `created_at`, `updated_at`.

@@ -8,6 +8,7 @@ import { Field, Input } from '@/components/ui/field'
 import { useSlowFlag } from '@/hooks/useSlowFlag'
 import { ApiError, apiFetch } from '@/lib/api'
 import { AuthLayout } from './AuthLayout'
+import { GoogleAuth } from './GoogleAuth'
 
 const DEMO = {
   professor: { email: 'prof@joineazy.edu', password: 'Prof@1234' },
@@ -65,6 +66,7 @@ export function LoginPage() {
         </div>
       )}
 
+      <GoogleAuth>
       <div className="grid grid-cols-2 gap-2 [&_button]:px-1 [&_button]:text-[13px] sm:[&_button]:text-sm [&_svg]:text-indigo-600">
         <Button variant="secondary" onClick={() => signInAsDemo('student')} loading={pending === 'student'} disabled={pending !== null}>
           <UserRound />
@@ -123,6 +125,7 @@ export function LoginPage() {
           Sign in <ArrowRight />
         </Button>
       </form>
+      </GoogleAuth>
 
       <p className="mt-6 text-center text-sm text-muted">
         New student?{' '}

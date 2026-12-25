@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 import * as auth from '../controllers/authController.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
-import { loginSchema, registerSchema } from '../validators/auth.js';
+import { googleSchema, loginSchema, registerSchema } from '../validators/auth.js';
 
 const credentialLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -18,4 +18,5 @@ const credentialLimiter = rateLimit({
 export const authRouter = Router()
   .post('/register', credentialLimiter, validate({ body: registerSchema }), auth.register)
   .post('/login', credentialLimiter, validate({ body: loginSchema }), auth.login)
+  .post('/google', credentialLimiter, validate({ body: googleSchema }), auth.google)
   .get('/me', authenticate, auth.me);

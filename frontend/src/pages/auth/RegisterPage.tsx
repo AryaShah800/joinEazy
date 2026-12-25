@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
 import { AuthLayout } from './AuthLayout'
+import { GoogleAuth } from './GoogleAuth'
 
 type Errors = Partial<Record<keyof RegisterInput | 'form', string>>
 
@@ -67,6 +68,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title="Create a student account" subtitle="You’ll use your student ID to join your group.">
+      <GoogleAuth text="signup_with">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Full name" error={errors.fullName}>
           {(props) => <Input {...props} autoComplete="name" value={input.fullName} onChange={set('fullName')} />}
@@ -102,6 +104,7 @@ export function RegisterPage() {
           Create account
         </Button>
       </form>
+      </GoogleAuth>
       <p className="mt-6 text-center text-sm text-muted">
         Already registered?{' '}
         <Link to="/login" className="font-medium text-indigo-600 hover:underline">

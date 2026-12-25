@@ -12,6 +12,13 @@ export const registerSchema = z.object({
     .refine((p) => Buffer.byteLength(p, 'utf8') <= 72, 'Password is too long (72 bytes maximum).'),
 });
 
+export const googleSchema = z.object({
+  credential: z.string().min(1, 'Google credential is required.'),
+  // Sent on a second attempt, when the API asked for one of them.
+  password: z.string().min(1).optional(),
+  studentCode: studentCodeField.optional(),
+});
+
 export const loginSchema = z.object({
   email: emailField,
   password: z.string().min(1, 'Enter your password.'),

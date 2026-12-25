@@ -1,5 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { unauthorized } from '../lib/errors.js';
+import { AppError, conflict, unauthorized } from '../lib/errors.js';
+import { verifyGoogleCredential } from '../lib/googleAuth.js';
 import { signToken } from '../middleware/authenticate.js';
 import * as users from '../repositories/userRepository.js';
 
@@ -18,6 +20,37 @@ export async function login({ email, password }) {
   if (!record || !ok) throw unauthorized('Invalid email or password.');
   const { passwordHash: _omit, ...user } = record;
   return { token: signToken(user), user };
+}
+
+/**
+ * Signs in the student or professor linked to this Google ID. Registration never verifies emails, so an
+ * existing account with the same email is linked only after its password is entered once. New accounts
+ * are always students and need a student ID.
+ */
+export async function google({ credential, password, studentCode }) {
+  const { googleId, email, fullName } = await verifyGoogleCredential(credential);
+
+  const linked = await users.findByGoogleId(googleId);
+  if (linked) return { created: false, token: signToken(linked), user: linked };
+
+  const record = await users.findByEmailWithHash(email);
+  if (record) {
+    const { passwordHash, ...user } = record;
+    if (!password) {
+      throw new AppError(409, 'LINK_REQUIRED', 'You already have an account with this email. Enter its password once to connect Google.');
+    }
+    if (!(await bcrypt.compare(password, passwordHash))) throw unauthorized('Password is incorrect.');
+    if (!(await users.linkGoogleId(user.id, googleId))) throw conflict('This email is linked to a different Google account.');
+    return { created: false, token: signToken(user), user };
+  }
+
+  if (!studentCode) {
+    throw new AppError(409, 'STUDENT_ID_REQUIRED', 'Enter your student ID to finish creating your account.');
+  }
+  // Nobody knows this password, so the account can only be entered through Google.
+  const passwordHash = await bcrypt.hash(randomBytes(32).toString('base64url'), 10);
+  const user = await users.createGoogleStudent({ fullName, email, studentCode, passwordHash, googleId });
+  return { created: true, token: signToken(user), user };
 }
 
 export async function me(userId) {

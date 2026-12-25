@@ -12,6 +12,27 @@ export async function createStudent({ fullName, email, studentCode, passwordHash
   return rows[0];
 }
 
+export async function createGoogleStudent({ fullName, email, studentCode, passwordHash, googleId }) {
+  const { rows } = await query(
+    `INSERT INTO users (full_name, email, student_code, password_hash, google_id, role)
+     VALUES ($1, $2, $3, $4, $5, 'STUDENT')
+     RETURNING ${PUBLIC_COLUMNS}`,
+    [fullName, email, studentCode, passwordHash, googleId],
+  );
+  return rows[0];
+}
+
+export async function findByGoogleId(googleId) {
+  const { rows } = await query(`SELECT ${PUBLIC_COLUMNS} FROM users WHERE google_id = $1`, [googleId]);
+  return rows[0] ?? null;
+}
+
+/** Links only an account that has no Google ID yet; returns false if it already had one. */
+export async function linkGoogleId(id, googleId) {
+  const { rowCount } = await query('UPDATE users SET google_id = $2 WHERE id = $1 AND google_id IS NULL', [id, googleId]);
+  return rowCount === 1;
+}
+
 export async function findByEmailWithHash(email) {
   const { rows } = await query(`SELECT ${PUBLIC_COLUMNS}, password_hash AS "passwordHash" FROM users WHERE email = $1`, [
     email,

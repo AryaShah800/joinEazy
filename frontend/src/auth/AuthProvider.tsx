@@ -62,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         apiFetch<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { email, password } }).then(accept),
       register: (input) =>
         apiFetch<{ token: string; user: User }>('/auth/register', { method: 'POST', body: input }).then(accept),
+      google: (input) =>
+        apiFetch<{ token: string; user: User }>('/auth/google', { method: 'POST', body: input }).then(accept),
       logout: signOut,
       retrySession,
     }),

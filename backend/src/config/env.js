@@ -13,6 +13,8 @@ const schema = z.object({
     .transform((url) => url.replace(/([?&])sslmode=(require|prefer|verify-ca)\b/, '$1sslmode=verify-full')),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
+  // Optional: OAuth web client ID. Google sign-in is off without it.
+  GOOGLE_CLIENT_ID: z.string().trim().default(''),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(50),
 });
 
