@@ -1,11 +1,12 @@
-# Joineazy — Student, Group & Assignment Management
+# Joineazy — Courses, Groups & Assignments
 
-A role-based full-stack app for running group assignments. **Students** form a group, add classmates by email or
-student ID, open each assignment's OneDrive folder, and confirm their group's submission in two deliberate steps.
-**Professors** publish assignments to every student or to chosen groups and track, group by group and student by
-student, who has confirmed what.
+A role-based full-stack app for course work. **Students** see their courses as cards, open the assignments in each one,
+and sign off their work: individually, or through their group's leader. **Professors** see the courses they teach, how
+many students each has, and who has submitted.
 
-> Built as a task submission for Joineazy (Task 1); not an official Joineazy product.
+![A group leader signs off an assignment in two steps](docs/screenshots/leader-sign-off.gif)
+
+> Built as a task submission for Joineazy (Task 2); not an official Joineazy product.
 
 | | |
 |---|---|
@@ -19,34 +20,61 @@ The login screen has **Demo student** and **Demo professor** buttons that sign i
 
 | Role | Email | Password |
 |---|---|---|
-| Professor | `prof@joineazy.edu` | `Prof@1234` |
-| Student (leader of Alpha Builders) | `aarav@joineazy.edu` | `Student@1234` |
-| Other students | `diya@`, `kabir@`, `meera@`, `rohan@`, `ananya@joineazy.edu` (ST-102 … ST-106) | `Student@1234` |
+| Professor (CS301, CS340) | `prof@joineazy.edu` | `Prof@1234` |
+| Professor (DS210, HU105) | `prof.menon@joineazy.edu` | `Prof@1234` |
+| Student: leads a group in CS301 and DS210, a member in CS340 | `aarav@joineazy.edu` | `Student@1234` |
+| Student: leads Aarav's group in CS340 | `diya@joineazy.edu` | `Student@1234` |
+| Other students | `kabir@`, `meera@`, `rohan@`, `ananya@joineazy.edu` | `Student@1234` |
 
-Ananya (`ST-106`) starts without a group, so you can add her from Aarav's **My group** page. Anyone can register a
-new student account; professor accounts are seeded only.
+**To see leader-only sign-off:** sign in as Aarav and open *Query Optimization Lab* in CS340. He can only watch. Sign in
+as Diya in another window and confirm it, and Aarav's page updates by itself.
 
 ---
 
 ## Features
 
 **Students**
-- Create a group (you become its leader) or be added by any member, by email or student ID. A student is in at most
-  one group.
-- See every assignment targeted at their group with its due date, OneDrive link and live status.
-- **Two-step submission:** step 1 "Yes, I have submitted our work to OneDrive", step 2 a final confirmation with an
-  optional note for the professor. Late confirmations are allowed and flagged **Late**.
-- A dashboard with the group's progress across the term (one segment per assignment, coloured by status).
-- Students without a group still see work assigned to everyone, with a prompt to join or create a group before they
-  can confirm.
+- A dashboard of enrolled courses. Each card shows progress, your group and the next deadline. Other courses can be
+  joined from the same page.
+- A course page with its assignments split into *To do* and *Submitted*, and a tab for your group in that course.
+- An assignment page with the title, description, deadline, **Individual** or **Group** badge, a progress bar and both
+  sign-off steps.
+- **Individual work:** each student acknowledges the upload, then confirms. **Group work:** only the group's leader can,
+  and the result shows for every member. Late submissions are allowed and marked **Late**.
 
 **Professors**
-- Create, edit and delete assignments with a title, description, OneDrive link, due date, and a target of **all
-  students** (including groups formed later) or **specific groups**.
-- Overview with completion rate, a Recharts bar chart of completion by assignment, and a submitted-vs-pending
-  breakdown.
-- Assignment detail with each group's status, who confirmed, when, and their note.
-- Tracking matrices: **by group** and **by student** (with "No group" for ungrouped students).
+- A dashboard of the courses they teach, with student, group and assignment counts and submission status.
+- A course page with completion charts, work that needs attention, and tracking tables by group and by student.
+- Create, edit and delete assignments, for everyone or for chosen groups.
+- Filter an assignment's submissions by status: overdue, awaiting confirmation, pending or submitted.
+
+| Student | Professor |
+|---|---|
+| ![Student dashboard](docs/screenshots/student-dashboard.png) | ![Professor dashboard](docs/screenshots/professor-dashboard.png) |
+| ![Student course page](docs/screenshots/student-course.png) | ![Professor course page](docs/screenshots/professor-course.png) |
+| ![Assignment page as a group member](docs/screenshots/student-assignment-member.png) | ![Submissions filtered by status](docs/screenshots/professor-assignment.png) |
+
+<p>
+  <img src="docs/screenshots/mobile-student.png" width="24%" alt="Student dashboard on a phone">
+  <img src="docs/screenshots/mobile-assignment.png" width="24%" alt="Assignment page on a phone">
+  <img src="docs/screenshots/mobile-professor.png" width="24%" alt="Professor dashboard on a phone">
+</p>
+
+---
+
+## UI/UX choices and why
+
+| Choice | Why |
+|---|---|
+| **Courses first, then assignments.** The sidebar lists your courses on every page. | Students think in courses, not in one long list. Any course is one click away. |
+| **One colour per status, everywhere:** green submitted, indigo awaiting confirmation, amber pending, red overdue. | You learn it once and can read any card, chart or table. An icon and a label always go with it, so colour is never the only signal. |
+| **Segmented progress bars**, one block per assignment. | "2 of 5" is easier to act on than 40%, and you can see which kind of work is left. |
+| **Two deliberate steps** to submit, with a summary before the last one. | The files live in OneDrive, so the app can't check them. The pause catches a sign-off made too early. |
+| **Members see who can sign off**, not a disabled button. | A greyed-out button doesn't say what to do. "Only Diya Sharma can sign off" does. |
+| **Animation only where something changed:** the bar fills, the checkmark draws, cards ease in. | It confirms the action without slowing anyone down. All of it is off when the device asks for reduced motion. |
+| **Skeletons, useful empty states and errors beside the field.** | The page doesn't jump while loading, and every dead end offers the next step. |
+| **The professor's course page starts with "Needs attention".** | The useful question is who to follow up with, not only the percentage. |
+| **Built for phones too:** drawer menu, single column, tables that scroll with a fixed first column. | Students often check deadlines on a phone. |
 
 ---
 
@@ -78,30 +106,43 @@ routes → middleware (authenticate, requireRole, validate[Zod]) → controllers
 authorization) → repositories (parameterized SQL) → pg Pool
 ```
 
-### Two-step submission
+### Signing off work
 
-The server, not the client, owns the flow: the client never sends a `groupId`; the API derives the student's group
-from the token.
+The API owns the rules. The client never sends a group; the API finds the student's group in that course and checks that
+they lead it.
 
 ```mermaid
 sequenceDiagram
-  actor S as Student
-  participant UI as React app
+  actor L as Leader
+  actor M as Member
   participant API as Express API
   participant DB as PostgreSQL
 
-  S->>UI: Open assignment, upload to OneDrive
-  S->>UI: Tick "Yes, I have submitted our work to OneDrive"
-  UI->>API: POST /assignments/:id/submission/acknowledge
-  API->>DB: lock assignment + group (shared), check targeting
-  API->>DB: upsert submission status=ACKNOWLEDGED, acknowledged_by=S
-  API-->>UI: 200 { submission }
-  S->>UI: Confirm final submission (+ optional note)
-  UI->>API: POST /assignments/:id/submission/confirm
-  API->>DB: UPDATE … SET status=SUBMITTED WHERE acknowledged_by=S
-  API-->>UI: 200 { submission } (repeat confirm is idempotent)
-  Note over API: Confirm without acknowledge → 409.<br/>Only the student who acknowledged can confirm.
+  M->>API: POST /assignments/:id/submission/acknowledge
+  API-->>M: 403 Only the group leader can sign off
+  L->>API: POST /assignments/:id/submission/acknowledge
+  API->>DB: lock assignment + group, check leader and targeting
+  API->>DB: upsert submission, status = ACKNOWLEDGED
+  L->>API: POST /assignments/:id/submission/confirm { notes? }
+  API->>DB: status = SUBMITTED, confirmed_by = leader
+  M->>API: GET /assignments/:id (every 10 s while waiting)
+  API-->>M: SUBMITTED
+  Note over API: Confirm without acknowledge gives 409.<br/>Repeating a confirm is safe.<br/>Individual work: the same steps, per student.
 ```
+
+### Frontend structure
+
+```
+src/
+  pages/        One file per route: auth/, student/, professor/
+  features/     Feature parts with their queries: student/ (GroupPanel, SubmitDialog…), professor/ (charts, TrackingPanel…)
+  components/   Shared: layout/AppShell, status (badges, progress, checkmark), PageState, ui/ (button, dialog, field…)
+  auth/         Session provider, route guards, redirect after sign-in
+  lib/          API client, types, formatting
+```
+
+A page loads its data through one query hook and passes it down. After any change, the affected queries refetch, so the
+cards, progress bars and sidebar always agree.
 
 ---
 
@@ -109,75 +150,92 @@ sequenceDiagram
 
 ```mermaid
 erDiagram
-  users ||--o| group_members : "belongs to (at most one group)"
+  users ||--o{ courses : "teaches (professor)"
+  users ||--o{ enrollments : "enrols (student)"
+  courses ||--o{ enrollments : has
+  courses ||--o{ groups : has
+  courses ||--o{ assignments : has
   groups ||--|{ group_members : has
-  users ||--o{ groups : creates
-  users ||--o{ assignments : creates
+  enrollments ||--o| group_members : "at most one group per course"
   assignments ||--o{ assignment_groups : "targets (SPECIFIC_GROUPS)"
   groups ||--o{ assignment_groups : "is targeted by"
   assignments ||--o{ submissions : receives
-  groups ||--o{ submissions : makes
-  users ||--o{ submissions : "acknowledges / confirms"
+  groups |o--o{ submissions : "group work"
+  users |o--o{ submissions : "individual work"
 
   users {
     uuid id PK
     text full_name
-    text email UK "stored lowercase"
-    text student_code UK "uppercase, null for professors"
+    text email UK
+    text student_code UK "null for professors"
     text password_hash "bcrypt"
     text role "STUDENT | ADMIN"
-    timestamptz created_at
+  }
+  courses {
+    uuid id PK
+    text code UK
+    text title
+    uuid professor_id FK
+  }
+  enrollments {
+    uuid course_id PK, FK
+    uuid student_id PK, FK
   }
   groups {
     uuid id PK
-    text name UK "unique ignoring case"
+    uuid course_id FK
+    text name "unique per course"
     uuid created_by FK
-    timestamptz created_at
   }
   group_members {
     uuid group_id PK, FK
-    uuid user_id PK, FK "UNIQUE: one group per student"
-    text member_role "LEADER | MEMBER (one leader per group)"
-    timestamptz joined_at
+    uuid user_id PK, FK
+    uuid course_id FK "UNIQUE (course_id, user_id)"
+    text member_role "LEADER | MEMBER"
   }
   assignments {
     uuid id PK
+    uuid course_id FK
+    text submission_type "INDIVIDUAL | GROUP"
     text title
-    text description
-    text onedrive_url "must start with https://"
+    text onedrive_url
     timestamptz due_date
     text target_type "ALL | SPECIFIC_GROUPS"
-    uuid created_by FK
-    timestamptz created_at
-    timestamptz updated_at
   }
   assignment_groups {
     uuid assignment_id PK, FK
     uuid group_id PK, FK
+    uuid course_id FK
   }
   submissions {
     uuid id PK
-    uuid assignment_id FK "UNIQUE (assignment_id, group_id)"
-    uuid group_id FK
+    uuid assignment_id FK
+    uuid group_id FK "group work, or null"
+    uuid student_id FK "individual work, or null"
     text status "ACKNOWLEDGED | SUBMITTED"
     uuid acknowledged_by FK
-    timestamptz acknowledged_at
-    uuid confirmed_by FK "set only when SUBMITTED"
-    timestamptz confirmed_at
-    text notes "max 500 chars"
+    uuid confirmed_by FK
+    text notes
   }
 ```
 
-Invariants enforced by the database itself, not just the code:
-- `UNIQUE (group_members.user_id)` — a student belongs to at most one group.
-- Partial unique index on `group_members (group_id) WHERE member_role = 'LEADER'` — exactly one leader per group.
-- `UNIQUE (submissions.assignment_id, group_id)` — one submission record per group per assignment.
-- `CHECK` that `status = 'SUBMITTED'` exactly when `confirmed_by` and `confirmed_at` are set.
-- Lowercase emails, uppercase student IDs, professors have no student ID, links must be `https://`.
-- Indexes on `assignment_groups(group_id)`, `submissions(group_id)` and `assignments(due_date)`.
+**Why one `users` table instead of `students` and `professors`?** Both sign in the same way, so one table keeps login,
+sessions and unique emails in one place. The `role` column separates them, and a check requires every student to have a
+student ID.
+
+Rules the database enforces itself, not just the code:
+- `UNIQUE (course_id, user_id)` on `group_members`: one group per student in each course.
+- Composite foreign keys: a member must be enrolled in the group's course, and an assignment can only target groups from
+  its own course.
+- One leader per group (partial unique index).
+- A submission belongs to exactly one group or one student, and only once per assignment.
+- `SUBMITTED` exactly when `confirmed_by` and `confirmed_at` are set.
+- Individual work always goes to everyone enrolled.
 
 Migrations are plain SQL in `backend/src/db/migrations/`, applied once each in a transaction and recorded in
-`schema_migrations`. The seed is idempotent (`--reset` truncates first).
+`schema_migrations`. `003_courses.sql` upgrades a Task 1 database in place: existing groups, assignments and submissions
+move into CS301, and a test covers that upgrade. The seed only adds what's missing; `--refresh-dates` moves the demo
+deadlines, and `--reset` empties the tables first (local use only).
 
 ---
 
@@ -190,22 +248,24 @@ per-field `details`.
 | Method | Path | Role | Description |
 |---|---|---|---|
 | GET | `/health` | public | `{ status, db }`; `503` if the database is unreachable |
-| POST | `/auth/register` | public | Create a **student** `{ fullName, email, studentCode, password }` → `{ token, user }` |
-| POST | `/auth/login` | public | `{ email, password }` → `{ token, user }` |
+| POST | `/auth/register` | public | Create a **student** `{ fullName, email, studentCode, password }` → `{ token, user, redirectTo }` |
+| POST | `/auth/login` | public | `{ email, password }` → `{ token, user, redirectTo }` |
+| POST | `/auth/google` | public | Optional Google sign-in for students (only when a client ID is configured) |
 | GET | `/auth/me` | any | Current user |
-| GET | `/groups` | any | Student: their group (or `[]`). Professor: every group with members |
-| POST | `/groups` | student | Create a group `{ name }`; caller becomes leader. `409` if already in a group |
-| POST | `/groups/:groupId/members` | student (member) | Add `{ identifier }` (email or student ID). `404` unknown, `409` already grouped |
-| DELETE | `/groups/:groupId/members/:userId` | student | Leave (self) or remove (leader only). Leadership passes on when the leader leaves |
-| GET | `/assignments` | any | Professor: all with targeted/submitted counts. Student: `{ group, assignments }` with submission state |
-| POST | `/assignments` | professor | `{ title, description, onedriveUrl, dueDate (ISO with offset), targetType, groupIds? }` |
-| GET | `/assignments/:id` | professor | `{ assignment, groups }` with each targeted group's status |
-| PATCH | `/assignments/:id` | professor | Any subset of the create fields (at least one) |
-| DELETE | `/assignments/:id` | professor | `204`; cascades to targets and submissions |
-| POST | `/assignments/:id/submission/acknowledge` | student | Step 1. Group derived from the token |
-| POST | `/assignments/:id/submission/confirm` | student | Step 2 `{ notes? }`. `409` without step 1; only the acknowledger may confirm |
-| GET | `/analytics/student-progress` | student | Group, totals and per-assignment status |
-| GET | `/analytics/admin-overview` | professor | KPIs, status breakdown, completion by assignment, group and student matrices |
+| GET | `/courses` | any | Student: `{ courses, available }` with progress. Professor: `{ courses, studentCount }` with submission status |
+| POST | `/courses` | professor | `{ code, title, description? }` |
+| GET | `/courses/:courseId` | any | Student: group, totals and assignments. Professor: counts, status breakdown, submissions, tracking tables |
+| POST | `/courses/:courseId/enroll` | student | Join a course |
+| GET | `/courses/:courseId/groups` | professor | The course's groups with members |
+| POST | `/courses/:courseId/groups` | student | Create a group `{ name }`; you become its leader |
+| POST | `/groups/:groupId/members` | student (member) | Add `{ identifier }` (email or student ID) |
+| DELETE | `/groups/:groupId/members/:userId` | student | Leave, or remove a member (leader only) |
+| POST | `/assignments` | professor | `{ courseId, submissionType, title, description, onedriveUrl, dueDate, targetType, groupIds? }` |
+| GET | `/assignments/:id` | any | Student: the assignment with their submission. Professor: every submission, filtered with `?status=` |
+| PATCH | `/assignments/:id` | professor | Any subset of the fields. The submission type is locked once someone has started submitting |
+| DELETE | `/assignments/:id` | professor | `204`; removes its submissions too |
+| POST | `/assignments/:id/submission/acknowledge` | student | Step 1. Group work: leader only, otherwise `403` |
+| POST | `/assignments/:id/submission/confirm` | student | Step 2 `{ notes? }`. `409` without step 1 |
 
 Status values: `SUBMITTED`, `ACKNOWLEDGED` (step 1 done), `PENDING`, `OVERDUE` (past due, not submitted),
 `NO_GROUP` (student not in a group), `NOT_ASSIGNED` (matrix cell for an untargeted group).
@@ -251,8 +311,8 @@ The API validates its environment at startup and exits with a readable message i
 ### Tests
 
 ```bash
-cd backend && npm test        # 80 Vitest + supertest integration tests against a real Postgres (joineazy_test)
-cd frontend && npm run test:e2e   # 24 Playwright tests (12 at 1440×900, 12 at 390×844) against the Docker stack
+cd backend && npm test        # 96 Vitest + supertest tests against a real Postgres (joineazy_test_1…4)
+cd frontend && npm run test:e2e   # 40 Playwright tests (20 at 1440×900, 20 at 390×844) against the Docker stack
 ```
 
 The e2e suite reseeds the database before every test and fails any test whose page logs a console error, except a
@@ -263,18 +323,19 @@ Vite dev server instead.
 
 ## Design and deployment decisions
 
-- **One group per student, enforced in the schema.** `UNIQUE (user_id)` on `group_members` makes "which group is this
-  student in?" unambiguous, so the API can derive the group for every submission instead of trusting a `groupId`
-  from the client.
-- **The two-step submission is enforced by the API, not the UI.** Step 2 is a conditional `UPDATE … WHERE
-  acknowledged_by = $user`, so confirming without acknowledging, or confirming someone else's acknowledgement, cannot
-  happen even with a hand-crafted request. Repeat confirms are idempotent.
-- **Authorization lives in the service layer.** Route middleware checks the role; services check ownership (is this
-  student in this group? is this assignment targeted at it?), which prevents IDOR-style access by ID guessing.
+- **One group per student per course, enforced in the schema.** The API can always tell which group a student is in, so it
+  never trusts a group ID from the client.
+- **Leader-only sign-off is enforced by the API, not the UI.** A member calling the endpoint directly gets `403`. If
+  leadership changes between the steps, the new leader starts again at step 1.
+- **Professors only reach their own courses.** Another professor's course returns `404`, so its existence isn't revealed.
+- **Authorization lives in the service layer.** Route middleware checks the role; services check ownership (does
+  this professor teach the course? does this student lead the group?), which prevents IDOR-style access by ID guessing.
 - **Targeting is evaluated live.** `ALL` assignments are not copied per group, so groups formed later get them
   automatically; analytics count only currently targeted groups.
 - **Concurrency.** Submission writes lock the assignment and the group in a fixed order with shared locks;
   timestamps use `clock_timestamp()`; analytics read from one `REPEATABLE READ` snapshot so the numbers agree.
+- **JIT is off for these queries.** On freshly loaded tables Postgres overestimated the dashboard joins and spent up to five
+  seconds compiling a query that reads 17 rows. Without JIT it takes about 20 ms.
 - **Security basics.** bcrypt (with a constant-time dummy hash for unknown users), passwords capped at bcrypt's
   72-byte limit, Helmet headers, a CORS allowlist, rate-limited auth routes, request size limits, and parameterized
   SQL everywhere.
