@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { ApiError, apiFetch, setUnauthorizedHandler, tokenStore } from '@/lib/api'
 import type { User } from '@/lib/types'
@@ -17,9 +17,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthContextValue['status']>(() => (tokenStore.get() ? 'loading' : 'anonymous'))
 
   const [loggedOut, setLoggedOut] = useState(false)
+  // The token behind what this tab is showing. Tabs share storage, so another one can replace it.
+  const shownToken = useRef(tokenStore.get())
 
   const signOut = useCallback(() => {
     tokenStore.clear()
+    shownToken.current = null
     queryClient.clear()
     setUser(null)
     setStatus('anonymous')
@@ -46,15 +49,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionCheck((n) => n + 1)
   }, [])
 
+  // Another tab signed out or switched account: drop this one's data before it can mix with the new session.
   useEffect(() => {
-    if (!tokenStore.get()) return
+    const follow = () => {
+      const token = tokenStore.get()
+      if (token === shownToken.current) return
+      shownToken.current = token
+      queryClient.clear()
+      setUser(null)
+      setLoggedOut(true)
+      if (token) retrySession()
+      else setStatus('anonymous')
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === tokenStore.key || event.key === null) follow()
+    }
+    window.addEventListener('storage', onStorage)
+    // A page restored by the Back button missed any storage events in between.
+    window.addEventListener('pageshow', follow)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', follow)
+    }
+  }, [queryClient, retrySession])
+
+  useEffect(() => {
+    const token = tokenStore.get()
+    if (!token) return
     apiFetch<{ user: User }>('/auth/me')
       .then(({ user }) => {
+        if (token !== shownToken.current) return
         setUser(user)
         setStatus('authenticated')
       })
       // Only a rejected token ends the session; an outage or network error must not log the user out.
-      .catch((err) => (err instanceof ApiError && err.status === 401 ? signOut() : setStatus('unavailable')))
+      .catch((err) => {
+        if (token !== shownToken.current) return
+        if (err instanceof ApiError && err.status === 401) signOut()
+        else setStatus('unavailable')
+      })
   }, [signOut, sessionCheck])
 
   // Query keys aren't scoped by user, so a new identity must never inherit the previous one's cache.
@@ -62,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (result: Session) => {
       queryClient.clear()
       tokenStore.set(result.token)
+      shownToken.current = result.token
       setUser(result.user)
       setStatus('authenticated')
       setLoggedOut(false)

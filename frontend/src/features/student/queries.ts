@@ -28,9 +28,13 @@ export const useStudentAssignment = (id: string) =>
     },
   })
 
-function useStudentMutation<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
+export function useRefreshStudentData() {
   const queryClient = useQueryClient()
-  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }) })
+  return () => queryClient.invalidateQueries({ queryKey: keys.all })
+}
+
+function useStudentMutation<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
+  return useMutation({ mutationFn, onSuccess: useRefreshStudentData() })
 }
 
 export const useEnroll = () =>

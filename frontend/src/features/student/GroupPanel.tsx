@@ -11,7 +11,8 @@ import { ApiError } from '@/lib/api'
 import { formatShortDate, initials } from '@/lib/format'
 import type { Group, GroupMember } from '@/lib/types'
 
-const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+const messageOf = (err: unknown, field = '') =>
+  err instanceof ApiError ? (err.fieldError(field) ?? err.message) : 'Something went wrong. Try again.'
 
 interface GroupPanelProps {
   courseId: string
@@ -35,7 +36,7 @@ function CreateGroup({ courseId }: { courseId: string }) {
     if (name.trim().length < 2) return setError('Group name must be at least 2 characters.')
     createGroup.mutate(name.trim(), {
       onSuccess: ({ group }) => toast.success(`Created ${group.name}. You’re the group leader.`),
-      onError: (err) => setError(messageOf(err)),
+      onError: (err) => setError(messageOf(err, 'name')),
     })
   }
 
@@ -191,7 +192,7 @@ function AddMemberForm({ groupId }: { groupId: string }) {
         toast.success(`Added ${added?.fullName ?? 'student'} to ${group.name}.`)
         setIdentifier('')
       },
-      onError: (err) => setError(messageOf(err)),
+      onError: (err) => setError(messageOf(err, 'identifier')),
     })
   }
 

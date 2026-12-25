@@ -175,3 +175,26 @@ test('a student who joins later sees earlier group work without credit', async (
   await expect(row('Ananya Rao')).toContainText('Not assigned')
   await expect(row('Diya Sharma')).toContainText('Submitted')
 })
+
+test('work reassigned while the dialog is open is explained', async ({ page, request, allowFailedRequest }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'CS301')
+  await page.getByRole('link', { name: /React Dashboard UI/ }).click()
+  await page.getByRole('button', { name: 'Acknowledge upload' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox').click()
+
+  const login = await request.post('/api/auth/login', { data: { email: 'prof@joineazy.edu', password: 'Prof@1234' } })
+  const headers = { Authorization: `Bearer ${(await login.json()).token}` }
+  const { courses } = await (await request.get('/api/courses', { headers })).json()
+  const { groups } = await (await request.get(`/api/courses/${courses[0].id}/groups`, { headers })).json()
+  const groupIds = [groups.find((g: { name: string }) => g.name === 'Cloud Nine').id]
+  const id = page.url().split('/').at(-1)
+  expect((await request.patch(`/api/assignments/${id}`, { headers, data: { targetType: 'SPECIFIC_GROUPS', groupIds } })).status()).toBe(200)
+
+  allowFailedRequest(`/assignments/${id}`)
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText('Your professor changed or removed this assignment, so you can’t submit it.')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'This assignment isn’t available' })).toBeVisible()
+})

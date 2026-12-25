@@ -9,7 +9,7 @@ import { Checkbox, Mono } from '@/components/ui/misc'
 import { ApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import type { StudentAssignment } from '@/lib/types'
-import { useAcknowledge, useConfirm } from './queries'
+import { useAcknowledge, useConfirm, useRefreshStudentData } from './queries'
 
 interface SubmitDialogProps {
   assignment: StudentAssignment
@@ -37,7 +37,16 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
   const acknowledge = useAcknowledge()
   const confirm = useConfirm()
 
-  const fail = (err: unknown) => setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+  const refresh = useRefreshStudentData()
+
+  function fail(err: unknown) {
+    if (err instanceof ApiError && err.status === 404) {
+      toast.error('Your professor changed or removed this assignment, so you can’t submit it.')
+      onDone()
+      return void refresh()
+    }
+    setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+  }
 
   function continueToStepTwo() {
     setError(null)

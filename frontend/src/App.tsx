@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/ui/misc'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { HomeRedirect, PublicOnly, RequireRole } from '@/auth/guards'
 import { LoginPage } from '@/pages/auth/LoginPage'
+import { ErrorPage } from '@/pages/ErrorPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
 const AppShell = lazy(() => import('@/components/layout/AppShell').then((page) => ({ default: page.AppShell })))
@@ -15,43 +16,48 @@ const StudentCoursePage = lazy(() => import('@/pages/student/StudentCoursePage')
 const StudentAssignmentPage = lazy(() => import('@/pages/student/StudentAssignmentPage').then((page) => ({ default: page.StudentAssignmentPage })))
 
 const router = createBrowserRouter([
-  { path: '/', element: <HomeRedirect /> },
   {
-    element: <PublicOnly />,
+    errorElement: <ErrorPage />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-    ],
-  },
-  {
-    path: '/student',
-    element: <RequireRole role="STUDENT" />,
-    children: [
+      { path: '/', element: <HomeRedirect /> },
       {
-        element: <AppShell />,
+        element: <PublicOnly />,
         children: [
-          { index: true, element: <StudentCoursesPage /> },
-          { path: 'courses/:courseId', element: <StudentCoursePage /> },
-          { path: 'assignments/:id', element: <StudentAssignmentPage /> },
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <RegisterPage /> },
         ],
       },
-    ],
-  },
-  {
-    path: '/professor',
-    element: <RequireRole role="ADMIN" />,
-    children: [
       {
-        element: <AppShell />,
+        path: '/student',
+        element: <RequireRole role="STUDENT" />,
         children: [
-          { index: true, element: <ProfessorCoursesPage /> },
-          { path: 'courses/:courseId', element: <ProfessorCoursePage /> },
-          { path: 'assignments/:id', element: <ProfessorAssignmentPage /> },
+          {
+            element: <AppShell />,
+            children: [
+              { index: true, element: <StudentCoursesPage /> },
+              { path: 'courses/:courseId', element: <StudentCoursePage /> },
+              { path: 'assignments/:id', element: <StudentAssignmentPage /> },
+            ],
+          },
         ],
       },
+      {
+        path: '/professor',
+        element: <RequireRole role="ADMIN" />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              { index: true, element: <ProfessorCoursesPage /> },
+              { path: 'courses/:courseId', element: <ProfessorCoursePage /> },
+              { path: 'assignments/:id', element: <ProfessorAssignmentPage /> },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
 ])
 
 export function App() {

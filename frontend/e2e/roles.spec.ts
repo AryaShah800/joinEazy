@@ -98,3 +98,44 @@ test('each page names itself in the browser tab', async ({ page }) => {
   await page.goto('/nowhere')
   await expect(page).toHaveTitle('Page not found · Joineazy')
 })
+
+test('signing in as someone else in another tab moves this tab to that account', async ({ page, context }) => {
+  for (const [first, second, home] of [['professor', 'student', /\/student$/], ['student', 'professor', /\/professor$/]] as const) {
+    await signInAsDemo(page, first)
+    const other = await context.newPage()
+    await other.goto('/')
+    await signOut(other)
+    await expect(page).toHaveURL(/\/login$/)
+    await other.getByRole('button', { name: second === 'student' ? 'Demo student' : 'Demo professor' }).click()
+    await expect(other).toHaveURL(home)
+    await expect(page).toHaveURL(home)
+    await page.getByRole('main').getByRole('link', { name: /CS301.*submitted/ }).click()
+    await expect(page.getByRole('heading', { name: 'Full-Stack Engineering' })).toBeVisible()
+    await other.close()
+    await signOut(page)
+  }
+})
+
+test('replacing the saved session under an open page never crashes it', async ({ page, request }) => {
+  await signInAsDemo(page, 'professor')
+  const login = await request.post('/api/auth/login', { data: { email: 'aarav@joineazy.edu', password: 'Student@1234' } })
+  const { token } = await login.json()
+  const other = await page.context().newPage()
+  await other.goto('/register')
+  await other.evaluate((value) => localStorage.setItem('joineazy.token', value), token)
+  await expect(page).toHaveURL(/\/student$/)
+  await expect(page.getByText('You lead Alpha Builders')).toBeVisible()
+})
+
+test('an unexpected crash shows a friendly page with a way out', async ({ page, context }) => {
+  await signInAsDemo(page, 'student')
+  // A second tab, because the error this causes on purpose is logged to the console.
+  const broken = await context.newPage()
+  await broken.route('**/api/courses', (route) => route.fulfill({ json: { courses: [{}], available: [] } }))
+  await broken.goto('/student')
+  await expect(broken.getByRole('heading', { name: 'Something went wrong' })).toBeVisible()
+  await expect(broken.getByText(/Unexpected Application Error|TypeError/)).toHaveCount(0)
+  await broken.unroute('**/api/courses')
+  await broken.getByRole('button', { name: 'Reload the page' }).click()
+  await expect(broken.getByText('You lead Alpha Builders')).toBeVisible()
+})
