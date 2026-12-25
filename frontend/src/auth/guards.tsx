@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Skeleton } from '@/components/ui/misc'
 import type { Role } from '@/lib/types'
+import { LandingPage } from '@/pages/LandingPage'
 import { homePathFor, pathAfterSignIn, useAuth } from './context'
 
 function FullPageSkeleton() {
@@ -51,7 +52,10 @@ export function RequireRole({ role }: { role: Role }) {
   const location = useLocation()
   if (status === 'loading') return <FullPageSkeleton />
   if (status === 'unavailable') return <ServerUnavailable />
-  if (!user) return <Navigate to="/login" replace state={loggedOut ? null : { from: location.pathname + location.search + location.hash }} />
+  if (!user) {
+    if (loggedOut) return <Navigate to="/" replace />
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search + location.hash }} />
+  }
   if (user.role !== role) return <Navigate to={homePathFor(user)} replace />
   return <Outlet />
 }
@@ -66,9 +70,9 @@ export function PublicOnly() {
   return <Outlet />
 }
 
-export function HomeRedirect() {
+export function Home() {
   const { status, user } = useAuth()
   if (status === 'loading') return <FullPageSkeleton />
   if (status === 'unavailable') return <ServerUnavailable />
-  return <Navigate to={user ? homePathFor(user) : '/login'} replace />
+  return user ? <Navigate to={homePathFor(user)} replace /> : <LandingPage />
 }

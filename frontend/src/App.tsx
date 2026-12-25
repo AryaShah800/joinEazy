@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Skeleton } from '@/components/ui/misc'
 import { createBrowserRouter, RouterProvider } from 'react-router'
-import { HomeRedirect, PublicOnly, RequireRole } from '@/auth/guards'
+import { Home, PublicOnly, RequireRole } from '@/auth/guards'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { ErrorPage } from '@/pages/ErrorPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -19,7 +19,7 @@ const router = createBrowserRouter([
   {
     errorElement: <ErrorPage />,
     children: [
-      { path: '/', element: <HomeRedirect /> },
+      { path: '/', element: <Home /> },
       {
         element: <PublicOnly />,
         children: [

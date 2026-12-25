@@ -81,6 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (token !== shownToken.current) return
         setUser(user)
         setStatus('authenticated')
+        // Set when another tab switched account; left on, a later expiry here would look like signing out.
+        setLoggedOut(false)
       })
       // Only a rejected token ends the session; an outage or network error must not log the user out.
       .catch((err) => {

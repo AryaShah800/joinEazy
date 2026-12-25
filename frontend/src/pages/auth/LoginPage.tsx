@@ -1,50 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, GraduationCap, Presentation, ServerCog } from 'lucide-react'
+import { ArrowRight, GraduationCap, Presentation } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { pathAfterSignIn, useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
-import { useSlowFlag } from '@/hooks/useSlowFlag'
-import { ApiError, apiFetch } from '@/lib/api'
 import { authInput, authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
-
-const DEMO = {
-  professor: { email: 'prof@joineazy.edu', password: 'Prof@1234' },
-  student: { email: 'aarav@joineazy.edu', password: 'Student@1234' },
-}
+import { PasswordInput } from './PasswordInput'
+import { SlowServerNotice } from './SlowServerNotice'
+import { DEMO, useSignIn, type DemoRole } from './useSignIn'
 
 export function LoginPage() {
-  const { login } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
+  const { signIn, signInAsDemo, pending, error, clearError, slow } = useSignIn()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
-  const [pending, setPending] = useState<'form' | 'professor' | 'student' | null>(null)
-
-  // Wakes a sleeping API while the visitor reads the form.
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => apiFetch<{ status: string }>('/health'),
-    retry: 3,
-    staleTime: Infinity,
-  })
-  const slow = useSlowFlag(health.isPending || pending !== null)
-
-  async function signIn(credentials: { email: string; password: string }, source: NonNullable<typeof pending>) {
-    setError(null)
-    setPending(source)
-    try {
-      const home = await login(credentials.email, credentials.password)
-      navigate(pathAfterSignIn(home, location.state), { replace: true })
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Sign-in failed. Try again.')
-      setPending(null)
-    }
-  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -53,23 +21,16 @@ export function LoginPage() {
       password: password ? undefined : 'Enter your password.',
     }
     setFieldErrors(found)
-    if (found.email || found.password) return setError(null)
+    if (found.email || found.password) return clearError()
     signIn({ email, password }, 'form')
   }
 
-  function signInAsDemo(kind: 'professor' | 'student') {
+  function openDemo(role: DemoRole) {
     setFieldErrors({})
-    setEmail(DEMO[kind].email)
-    setPassword(DEMO[kind].password)
-    signIn(DEMO[kind], kind)
+    setEmail(DEMO[role].email)
+    setPassword(DEMO[role].password)
+    signInAsDemo(role)
   }
-
-  const notice = slow && (
-    <div role="status" className="mt-4 flex gap-2 text-muted">
-      <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <p>The server is starting up. This can take up to a minute.</p>
-    </div>
-  )
 
   const demos = (
     <div
@@ -82,7 +43,7 @@ export function LoginPage() {
           key={role}
           variant="ghost"
           className="min-h-11 gap-1.5 px-1 text-[13px] font-medium min-[375px]:gap-2 min-[375px]:text-sm [&_svg]:size-[18px] max-[350px]:[&_svg:not(.animate-spin)]:hidden"
-          onClick={() => signInAsDemo(role)}
+          onClick={() => openDemo(role)}
           loading={pending === role}
           disabled={pending !== null}
         >
@@ -94,7 +55,7 @@ export function LoginPage() {
   )
 
   return (
-    <GoogleAuth notice={notice} demos={demos}>
+    <GoogleAuth notice={slow && <SlowServerNotice />} demos={demos}>
       <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
         <Field label="Email" error={fieldErrors.email}>
           {(props) => (
@@ -115,10 +76,8 @@ export function LoginPage() {
         </Field>
         <Field label="Password" error={fieldErrors.password}>
           {(props) => (
-            <Input
+            <PasswordInput
               {...props}
-              className={authInput}
-              type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => {
