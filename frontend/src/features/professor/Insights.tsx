@@ -32,17 +32,17 @@ export function Attention({ overview }: { overview: CourseOverview }) {
             <StatusBadge status={row.status} />
           </Link>
         ))}
-        {ungrouped.length > 0 && (
-          <Link to="?tab=tracking&view=ungrouped" className="flex items-center justify-between gap-3 py-3 hover:text-indigo-700 focus-visible:-outline-offset-2">
-            <div>
-              <p className="flex items-center gap-2 font-semibold"><UsersRound size={16} />Without a group ({ungrouped.length})</p>
-              <p className="mt-1 text-xs text-muted">{ungrouped.slice(0, 3).map((s) => s.fullName).join(', ')}{ungrouped.length > 3 && '…'}</p>
-            </div>
-            <ChevronRight size={16} />
-          </Link>
-        )}
         {!issues.length && !ungrouped.length && <p className="pt-3 text-muted">Everyone has a group. No overdue work or unfinished confirmations.</p>}
       </div>
+      {ungrouped.length > 0 && (
+        <Link to="?tab=tracking&view=ungrouped" className="flex items-center justify-between gap-3 border-t border-line pt-3 hover:text-indigo-700 focus-visible:-outline-offset-2">
+          <div>
+            <p className="flex items-center gap-2 font-semibold"><UsersRound size={16} />Without a group ({ungrouped.length})</p>
+            <p className="mt-1 text-xs text-muted">{ungrouped.slice(0, 3).map((s) => s.fullName).join(', ')}{ungrouped.length > 3 && '…'}</p>
+          </div>
+          <ChevronRight size={16} />
+        </Link>
+      )}
     </Panel>
   )
 }
