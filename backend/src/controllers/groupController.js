@@ -1,11 +1,11 @@
 import * as groupService from '../services/groupService.js';
 
 export async function list(req, res) {
-  res.json({ groups: await groupService.listForUser(req.user) });
+  res.json({ groups: await groupService.listForCourse(req.user, req.valid.params.courseId) });
 }
 
 export async function create(req, res) {
-  res.status(201).json({ group: await groupService.createGroup(req.user, req.valid.body) });
+  res.status(201).json({ group: await groupService.createGroup(req.user, req.valid.params.courseId, req.valid.body) });
 }
 
 export async function addMember(req, res) {

@@ -4,7 +4,7 @@ import { SEED_IDS } from '../src/db/seed.js';
 import { api, bearer, loginAs } from './helpers/api.js';
 import { resetDatabase } from './helpers/db.js';
 
-const { groups: G, users: U } = SEED_IDS;
+const { courses: C, groups: G, users: U } = SEED_IDS;
 const as = async (email) => bearer(await loginAs(email));
 const memberIds = (group) => group.members.map((m) => m.userId);
 const leaderOf = (group) => group.members.find((m) => m.memberRole === 'LEADER')?.userId;
@@ -12,52 +12,59 @@ const leaderOf = (group) => group.members.find((m) => m.memberRole === 'LEADER')
 beforeEach(() => resetDatabase());
 afterAll(() => pool.end());
 
-describe('GET /api/groups', () => {
-  it('returns only the student’s own group, leader first', async () => {
-    const res = await api().get('/api/groups').set(await as('diya@joineazy.edu'));
-    expect(res.status).toBe(200);
-    expect(res.body.groups).toHaveLength(1);
-    const [group] = res.body.groups;
-    expect(group).toMatchObject({ id: G.alpha, name: 'Alpha Builders' });
+const create = async (email, courseId, name) =>
+  api().post(`/api/courses/${courseId}/groups`).set(await as(email)).send({ name });
+const courseFor = async (email, courseId) => (await api().get(`/api/courses/${courseId}`).set(await as(email))).body;
+
+describe('a student’s group in a course', () => {
+  it('shows their own group, leader first', async () => {
+    const { group } = await courseFor('diya@joineazy.edu', C.fullStack);
+    expect(group).toMatchObject({ id: G.alpha, courseId: C.fullStack, name: 'Alpha Builders' });
     expect(group.members.map((m) => [m.studentCode, m.memberRole])).toEqual([
       ['ST-101', 'LEADER'],
       ['ST-102', 'MEMBER'],
     ]);
   });
 
-  it('returns an empty list for an ungrouped student', async () => {
-    const res = await api().get('/api/groups').set(await as('ananya@joineazy.edu'));
-    expect(res.body.groups).toEqual([]);
-  });
-
-  it('returns every group to a professor', async () => {
-    const res = await api().get('/api/groups').set(await as('prof@joineazy.edu'));
-    expect(res.body.groups.map((g) => g.name)).toEqual(['Alpha Builders', 'Cloud Nine', 'Data Forge']);
+  it('is null for an ungrouped student, and differs per course', async () => {
+    expect((await courseFor('ananya@joineazy.edu', C.fullStack)).group).toBeNull();
+    expect((await courseFor('diya@joineazy.edu', C.databases)).group.name).toBe('Query Crew');
+    expect((await courseFor('diya@joineazy.edu', C.dataViz)).group).toBeNull();
   });
 });
 
-describe('POST /api/groups', () => {
+describe('GET /api/courses/:courseId/groups', () => {
+  it('returns the course’s groups to its professor only', async () => {
+    const url = `/api/courses/${C.fullStack}/groups`;
+    const res = await api().get(url).set(await as('prof@joineazy.edu'));
+    expect(res.body.groups.map((g) => g.name)).toEqual(['Alpha Builders', 'Cloud Nine', 'Data Forge']);
+    expect((await api().get(url).set(await as('prof.menon@joineazy.edu'))).status).toBe(404);
+    expect((await api().get(url).set(await as('aarav@joineazy.edu'))).status).toBe(403);
+  });
+});
+
+describe('POST /api/courses/:courseId/groups', () => {
   it('creates a group with the creator as leader', async () => {
-    const res = await api().post('/api/groups').set(await as('ananya@joineazy.edu')).send({ name: '  Quantum Coders ' });
+    const res = await create('ananya@joineazy.edu', C.fullStack, '  Quantum Coders ');
     expect(res.status).toBe(201);
-    expect(res.body.group.name).toBe('Quantum Coders');
+    expect(res.body.group).toMatchObject({ name: 'Quantum Coders', courseId: C.fullStack });
     expect(leaderOf(res.body.group)).toBe(U.ananya);
   });
 
-  it('refuses a student who is already in a group', async () => {
-    const res = await api().post('/api/groups').set(await as('aarav@joineazy.edu')).send({ name: 'Second Team' });
-    expect(res.status).toBe(409);
+  it('refuses a second group in the same course but allows one in another', async () => {
+    expect((await create('diya@joineazy.edu', C.fullStack, 'Second Team')).status).toBe(409);
+    expect((await create('diya@joineazy.edu', C.dataViz, 'Second Team')).status).toBe(201);
   });
 
-  it('refuses a name that differs only by case', async () => {
-    const res = await api().post('/api/groups').set(await as('ananya@joineazy.edu')).send({ name: 'alpha builders' });
+  it('refuses a name already used in the course, ignoring case', async () => {
+    const res = await create('ananya@joineazy.edu', C.fullStack, 'alpha builders');
     expect(res.status).toBe(409);
-    expect(res.body.error.message).toBe('A group with this name already exists.');
+    expect(res.body.error.message).toBe('A group with this name already exists in this course.');
   });
 
-  it('is student-only', async () => {
-    const res = await api().post('/api/groups').set(await as('prof@joineazy.edu')).send({ name: 'Faculty' });
-    expect(res.status).toBe(403);
+  it('requires enrolment, and is student-only', async () => {
+    expect((await create('ananya@joineazy.edu', C.databases, 'Outsiders')).status).toBe(403);
+    expect((await create('prof@joineazy.edu', C.fullStack, 'Faculty')).status).toBe(403);
   });
 });
 
@@ -96,7 +103,13 @@ describe('POST /api/groups/:groupId/members', () => {
     expect((await add('aarav@joineazy.edu', G.alpha, 'diya@joineazy.edu')).status).toBe(409);
     const other = await add('aarav@joineazy.edu', G.alpha, 'ST-103');
     expect(other.status).toBe(409);
-    expect(other.body.error.message).toBe('Kabir Singh is already in another group.');
+    expect(other.body.error.message).toBe('Kabir Singh is already in another group for this course.');
+  });
+
+  it('refuses a student who isn’t enrolled in the course', async () => {
+    const res = await add('diya@joineazy.edu', G.queryCrew, 'ST-106');
+    expect(res.status).toBe(409);
+    expect(res.body.error.message).toBe('Ananya Rao isn’t enrolled in this course yet.');
   });
 
   it('returns 404 for a group that does not exist', async () => {
@@ -144,11 +157,11 @@ describe('DELETE /api/groups/:groupId/members/:userId', () => {
   });
 
   it('dissolves an empty group with no submissions', async () => {
-    const created = await api().post('/api/groups').set(await as('ananya@joineazy.edu')).send({ name: 'Solo Team' });
+    const created = await create('ananya@joineazy.edu', C.fullStack, 'Solo Team');
     const res = await remove('ananya@joineazy.edu', created.body.group.id, U.ananya);
     expect(res.status).toBe(200);
     expect(res.body.group).toBeNull();
-    const list = await api().get('/api/groups').set(await as('prof@joineazy.edu'));
+    const list = await api().get(`/api/courses/${C.fullStack}/groups`).set(await as('prof@joineazy.edu'));
     expect(list.body.groups.map((g) => g.name)).not.toContain('Solo Team');
   });
 

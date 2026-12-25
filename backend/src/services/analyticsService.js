@@ -1,99 +1,75 @@
-import { pool, withReadSnapshot } from '../config/db.js';
-import * as analytics from '../repositories/analyticsRepository.js';
-import { listForGroup } from '../repositories/assignmentRepository.js';
-import { findForUser, listAll } from '../repositories/groupRepository.js';
-
+// Pure calculations over rows the course service reads in one snapshot, so every number on a page agrees.
 const percent = (part, whole) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
 
-function cell(assignmentId, pair) {
-  if (!pair) return { assignmentId, status: 'NOT_ASSIGNED', isLate: false, confirmedAt: null, confirmedBy: null };
-  const { groupId: _g, ...rest } = pair;
-  return rest;
+const isSubmitted = (row) => row.status === 'SUBMITTED';
+
+function breakdownOf(rows) {
+  const breakdown = { submitted: 0, acknowledged: 0, pending: 0, overdue: 0 };
+  for (const row of rows) breakdown[row.status.toLowerCase()] += 1;
+  return breakdown;
 }
 
-export async function adminOverview() {
-  const [pairs, assignments, groups, students] = await withReadSnapshot(async (db) => [
-    await analytics.targetedPairs(db),
-    await analytics.assignmentHeaders(db),
-    await listAll(db),
-    await analytics.studentsWithGroups(db),
-  ]);
+export function breakdownTotals(breakdown) {
+  const expected = Object.values(breakdown).reduce((sum, n) => sum + n, 0);
+  return { expected, submitted: breakdown.submitted, completionRate: percent(breakdown.submitted, expected) };
+}
 
-  const pairIndex = new Map(pairs.map((p) => [`${p.assignmentId}:${p.groupId}`, p]));
-  const pairFor = (assignmentId, groupId) => pairIndex.get(`${assignmentId}:${groupId}`);
-  const submittedPairs = pairs.filter((p) => p.status === 'SUBMITTED').length;
+export function studentTotals(rows) {
+  const totals = { assigned: rows.length, submitted: 0, acknowledged: 0, pending: 0, overdue: 0, late: 0, percent: 0 };
+  for (const row of rows) {
+    // Work waiting on a group still counts as pending for the student.
+    totals[row.status === 'NO_GROUP' ? 'pending' : row.status.toLowerCase()] += 1;
+    if (row.isLate) totals.late += 1;
+  }
+  totals.percent = percent(totals.submitted, totals.assigned);
+  return totals;
+}
 
-  const statusBreakdown = { submitted: 0, acknowledged: 0, pending: 0, overdue: 0 };
-  for (const p of pairs) statusBreakdown[p.status.toLowerCase()] += 1;
+const emptyCell = (assignmentId, status) => ({
+  assignmentId, status, isLate: false, confirmedAt: null, confirmedBy: null,
+});
 
-  const completionByAssignment = assignments.map((a) => {
-    const mine = pairs.filter((p) => p.assignmentId === a.id);
-    const submitted = mine.filter((p) => p.status === 'SUBMITTED').length;
-    return { assignmentId: a.id, title: a.title, dueDate: a.dueDate, targeted: mine.length, submitted, rate: percent(submitted, mine.length) };
-  });
+function withTotals(statuses) {
+  const targeted = statuses.filter((c) => c.status !== 'NOT_ASSIGNED').length;
+  const submitted = statuses.filter(isSubmitted).length;
+  return { targeted, submitted, rate: percent(submitted, targeted), statuses };
+}
 
-  const groupMatrix = groups.map((g) => {
-    const statuses = assignments.map((a) => cell(a.id, pairFor(a.id, g.id)));
-    const targeted = statuses.filter((s) => s.status !== 'NOT_ASSIGNED').length;
-    const submitted = statuses.filter((s) => s.status === 'SUBMITTED').length;
-    return { groupId: g.id, name: g.name, members: g.members, targeted, submitted, rate: percent(submitted, targeted), statuses };
-  });
+export function buildCourseOverview({ assignments, submissions, groups, students }) {
+  const index = new Map(submissions.map((s) => [`${s.assignmentId}:${s.ownerId}`, s]));
+  const cell = (assignmentId, ownerId) => {
+    const row = index.get(`${assignmentId}:${ownerId}`);
+    if (!row) return emptyCell(assignmentId, 'NOT_ASSIGNED');
+    return { assignmentId, status: row.status, isLate: row.isLate, confirmedAt: row.confirmedAt, confirmedBy: row.confirmedBy };
+  };
+  const studentCell = (a, student) => {
+    if (a.submissionType === 'INDIVIDUAL') return cell(a.id, student.userId);
+    if (student.group) return cell(a.id, student.group.id);
+    return emptyCell(a.id, a.targetType === 'ALL' ? 'NO_GROUP' : 'NOT_ASSIGNED');
+  };
 
-  const studentMatrix = students.map((s) => {
-    const statuses = assignments.map((a) => {
-      if (s.group) return cell(a.id, pairFor(a.id, s.group.id));
-      return a.targetType === 'ALL'
-        ? { assignmentId: a.id, status: 'NO_GROUP', isLate: false, confirmedAt: null, confirmedBy: null }
-        : cell(a.id, null);
-    });
-    const targeted = statuses.filter((c) => c.status !== 'NOT_ASSIGNED').length;
-    const submitted = statuses.filter((c) => c.status === 'SUBMITTED').length;
-    return { ...s, targeted, submitted, statuses };
-  });
-
+  const statusBreakdown = breakdownOf(submissions);
   return {
     kpis: {
       assignments: assignments.length,
       groups: groups.length,
       students: students.length,
       ungroupedStudents: students.filter((s) => !s.group).length,
-      targetedPairs: pairs.length,
-      submittedPairs,
-      completionRate: percent(submittedPairs, pairs.length),
+      ...breakdownTotals(statusBreakdown),
     },
     statusBreakdown,
-    completionByAssignment,
-    assignments,
-    groupMatrix,
-    studentMatrix,
-  };
-}
-
-export async function studentProgress(user) {
-  const group = await findForUser(pool, user.id);
-  const rows = await listForGroup(pool, { groupId: group?.id ?? null, userId: user.id });
-
-  const totals = { assigned: rows.length, submitted: 0, acknowledged: 0, pending: 0, overdue: 0, late: 0, percent: 0 };
-  for (const r of rows) {
-    if (r.status === 'SUBMITTED') totals.submitted += 1;
-    else if (r.status === 'ACKNOWLEDGED') totals.acknowledged += 1;
-    else if (r.status === 'OVERDUE') totals.overdue += 1;
-    else totals.pending += 1;
-    if (r.isLate) totals.late += 1;
-  }
-  totals.percent = percent(totals.submitted, totals.assigned);
-
-  return {
-    group,
-    totals,
-    assignments: rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      dueDate: r.dueDate,
-      status: r.status,
-      isLate: r.isLate,
-      confirmedAt: r.confirmedAt,
-      confirmedBy: r.confirmedBy,
+    assignments: assignments.map((a) => {
+      const mine = submissions.filter((s) => s.assignmentId === a.id);
+      const submitted = mine.filter(isSubmitted).length;
+      return { ...a, targeted: mine.length, submitted, rate: percent(submitted, mine.length) };
+    }),
+    submissions,
+    groupMatrix: groups.map((g) => ({
+      groupId: g.id,
+      name: g.name,
+      members: g.members,
+      ...withTotals(assignments.filter((a) => a.submissionType === 'GROUP').map((a) => cell(a.id, g.id))),
     })),
+    studentMatrix: students.map((s) => ({ ...s, ...withTotals(assignments.map((a) => studentCell(a, s))) })),
   };
 }

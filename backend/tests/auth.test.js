@@ -37,6 +37,7 @@ describe('auth', () => {
       role: 'STUDENT',
     });
     expect(res.body.user.passwordHash).toBeUndefined();
+    expect(res.body.redirectTo).toBe('/student');
   });
 
   it('ignores a role field so nobody can self-register as admin', async () => {
@@ -80,6 +81,12 @@ describe('auth', () => {
       .send({ email: '  Aarav@JoinEazy.EDU ', password: 'Student@1234' });
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ email: 'aarav@joineazy.edu', role: 'STUDENT', studentCode: 'ST-101' });
+  });
+
+  it('tells each role where to go after signing in', async () => {
+    const login = (email, password) => api().post('/api/auth/login').send({ email, password });
+    expect((await login('aarav@joineazy.edu', 'Student@1234')).body.redirectTo).toBe('/student');
+    expect((await login('prof@joineazy.edu', 'Prof@1234')).body.redirectTo).toBe('/professor');
   });
 
   it('rejects a wrong password with a generic 401', async () => {

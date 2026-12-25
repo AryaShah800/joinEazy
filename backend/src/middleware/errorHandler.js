@@ -4,8 +4,9 @@ import { AppError } from '../lib/errors.js';
 const CONSTRAINT_MESSAGES = {
   users_email_key: 'An account with this email already exists.',
   users_student_code_key: 'This student ID is already registered.',
-  groups_name_ci_key: 'A group with this name already exists.',
-  group_members_one_group_per_user: 'This student is already in a group.',
+  groups_name_ci_key: 'A group with this name already exists in this course.',
+  group_members_one_group_per_course: 'This student is already in a group for this course.',
+  courses_code_key: 'A course with this code already exists.',
   group_members_pkey: 'This student is already a member of this group.',
 };
 

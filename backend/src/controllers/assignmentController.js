@@ -1,12 +1,8 @@
 import * as assignmentService from '../services/assignmentService.js';
 import * as submissionService from '../services/submissionService.js';
 
-export async function list(req, res) {
-  res.json(await assignmentService.listForUser(req.user));
-}
-
 export async function getOne(req, res) {
-  res.json(await assignmentService.getWithGroupStatuses(req.valid.params.id));
+  res.json(await assignmentService.getForUser(req.user, req.valid.params.id, req.valid.query));
 }
 
 export async function create(req, res) {
@@ -14,11 +10,11 @@ export async function create(req, res) {
 }
 
 export async function update(req, res) {
-  res.json({ assignment: await assignmentService.update(req.valid.params.id, req.valid.body) });
+  res.json({ assignment: await assignmentService.update(req.user, req.valid.params.id, req.valid.body) });
 }
 
 export async function remove(req, res) {
-  await assignmentService.remove(req.valid.params.id);
+  await assignmentService.remove(req.user, req.valid.params.id);
   res.status(204).end();
 }
 

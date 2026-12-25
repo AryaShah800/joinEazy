@@ -1,16 +1,24 @@
-// Every (assignment, group) pair an assignment currently targets. ALL is evaluated live,
-// so groups formed later are included and retargeted groups drop out of every count.
+// Everyone who owes a submission for each assignment: a group for group work, a student for individual work.
+// ALL and INDIVIDUAL are evaluated live, so later groups and enrolments are included,
+// and retargeted groups drop out of every count.
 export const TARGETS_CTE = `
   targets AS (
-    SELECT a.id AS assignment_id, g.id AS group_id
-    FROM assignments a CROSS JOIN groups g
-    WHERE a.target_type = 'ALL'
+    SELECT a.id AS assignment_id, g.id AS group_id, NULL::uuid AS student_id
+    FROM assignments a JOIN groups g ON g.course_id = a.course_id
+    WHERE a.submission_type = 'GROUP' AND a.target_type = 'ALL'
     UNION ALL
-    SELECT ag.assignment_id, ag.group_id
-    FROM assignment_groups ag
-    JOIN assignments a ON a.id = ag.assignment_id
-    WHERE a.target_type = 'SPECIFIC_GROUPS'
+    SELECT a.id, ag.group_id, NULL
+    FROM assignments a JOIN assignment_groups ag ON ag.assignment_id = a.id
+    WHERE a.submission_type = 'GROUP' AND a.target_type = 'SPECIFIC_GROUPS'
+    UNION ALL
+    SELECT a.id, NULL, e.student_id
+    FROM assignments a JOIN enrollments e ON e.course_id = a.course_id
+    WHERE a.submission_type = 'INDIVIDUAL'
   )`;
+
+export const TARGET_SUBMISSION_JOIN = `
+  LEFT JOIN submissions s ON s.assignment_id = t.assignment_id
+    AND (s.group_id = t.group_id OR s.student_id = t.student_id)`;
 
 export const statusSql = (s, a) => `CASE
     WHEN ${s}.status = 'SUBMITTED' THEN 'SUBMITTED'

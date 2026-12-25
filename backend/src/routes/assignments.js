@@ -6,6 +6,7 @@ import {
   assignmentParams,
   confirmSubmissionSchema,
   createAssignmentSchema,
+  submissionFilterQuery,
   updateAssignmentSchema,
 } from '../validators/assignments.js';
 
@@ -14,9 +15,8 @@ const studentOnly = requireRole('STUDENT');
 const byId = validate({ params: assignmentParams });
 
 export const assignmentRouter = Router()
-  .get('/', assignments.list)
   .post('/', adminOnly, validate({ body: createAssignmentSchema }), assignments.create)
-  .get('/:id', adminOnly, byId, assignments.getOne)
+  .get('/:id', validate({ params: assignmentParams, query: submissionFilterQuery }), assignments.getOne)
   .patch('/:id', adminOnly, validate({ params: assignmentParams, body: updateAssignmentSchema }), assignments.update)
   .delete('/:id', adminOnly, byId, assignments.remove)
   .post('/:id/submission/acknowledge', studentOnly, byId, assignments.acknowledge)

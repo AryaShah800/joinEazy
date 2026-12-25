@@ -10,6 +10,7 @@ const fields = {
     .pipe(z.url('Enter a valid link.'))
     .refine((url) => url.startsWith('https://'), 'The OneDrive link must start with https://'),
   dueDate: z.iso.datetime({ offset: true, message: 'Due date must be an ISO date-time with a time-zone offset.' }),
+  submissionType: z.enum(['INDIVIDUAL', 'GROUP'], 'Choose individual or group submission.'),
   targetType: z.enum(['ALL', 'SPECIFIC_GROUPS']),
   groupIds: z
     .array(uuidField)
@@ -24,10 +25,13 @@ const requireGroupsForSpecific = (data, ctx) => {
   if (data.groupIds !== undefined && data.targetType === undefined) {
     ctx.addIssue({ code: 'custom', path: ['targetType'], message: 'Send targetType together with groupIds.' });
   }
+  if (data.submissionType === 'INDIVIDUAL' && data.targetType === 'SPECIFIC_GROUPS') {
+    ctx.addIssue({ code: 'custom', path: ['targetType'], message: 'Individual assignments go to every enrolled student.' });
+  }
 };
 
 export const createAssignmentSchema = z
-  .object({ ...fields, groupIds: fields.groupIds.optional() })
+  .object({ ...fields, courseId: uuidField, groupIds: fields.groupIds.optional() })
   .superRefine(requireGroupsForSpecific);
 
 export const updateAssignmentSchema = z
@@ -36,6 +40,7 @@ export const updateAssignmentSchema = z
     description: fields.description.optional(),
     onedriveUrl: fields.onedriveUrl.optional(),
     dueDate: fields.dueDate.optional(),
+    submissionType: fields.submissionType.optional(),
     targetType: fields.targetType.optional(),
     groupIds: fields.groupIds.optional(),
   })
@@ -52,3 +57,7 @@ export const confirmSubmissionSchema = z.object({
 });
 
 export const assignmentParams = z.object({ id: uuidField });
+
+export const submissionFilterQuery = z.object({
+  status: z.enum(['SUBMITTED', 'ACKNOWLEDGED', 'PENDING', 'OVERDUE'], 'Unknown status filter.').optional(),
+});

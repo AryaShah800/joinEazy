@@ -4,11 +4,14 @@ import { SEED_IDS } from '../src/db/seed.js';
 import { api, bearer, loginAs } from './helpers/api.js';
 import { resetDatabase } from './helpers/db.js';
 
-const { assignments: A, groups: G, users: U } = SEED_IDS;
+const { assignments: A, courses: C, groups: G, users: U } = SEED_IDS;
+const MISSING = '00000000-0000-4000-8000-000000000999';
 const as = async (email) => bearer(await loginAs(email));
 const prof = () => as('prof@joineazy.edu');
 
 const validAssignment = {
+  courseId: C.fullStack,
+  submissionType: 'GROUP',
   title: 'Distributed Systems Quiz Prep',
   description: 'Prepare a two-page summary of consensus algorithms.',
   onedriveUrl: 'https://1drv.ms/f/s!quiz-prep',
@@ -16,8 +19,11 @@ const validAssignment = {
   targetType: 'ALL',
 };
 
-const studentList = async (email) => (await api().get('/api/assignments').set(await as(email))).body;
-const byId = (list, id) => list.assignments.find((a) => a.id === id);
+const post = async (body, auth) => api().post('/api/assignments').set(auth ?? (await prof())).send({ ...validAssignment, ...body });
+const patch = async (id, body) => api().patch(`/api/assignments/${id}`).set(await prof()).send(body);
+const open = async (email, id, query = '') => api().get(`/api/assignments/${id}${query}`).set(await as(email));
+const visible = async (email, courseId = C.fullStack) =>
+  (await api().get(`/api/courses/${courseId}`).set(await as(email))).body.assignments.map((a) => a.id);
 const ack = async (email, id) => api().post(`/api/assignments/${id}/submission/acknowledge`).set(await as(email));
 const confirm = async (email, id, body = {}) =>
   api().post(`/api/assignments/${id}/submission/confirm`).set(await as(email)).send(body);
@@ -27,198 +33,201 @@ afterAll(() => pool.end());
 
 describe('professor assignment management', () => {
   it('creates an assignment and stores the due date as the same instant', async () => {
-    const res = await api().post('/api/assignments').set(await prof()).send(validAssignment);
+    const res = await post();
     expect(res.status).toBe(201);
     expect(res.body.assignment).toMatchObject({
-      title: validAssignment.title,
-      targetType: 'ALL',
-      groupIds: [],
+      courseId: C.fullStack, submissionType: 'GROUP', title: validAssignment.title, targetType: 'ALL', groupIds: [],
       dueDate: '2026-12-30T16:30:00.000Z',
     });
   });
 
-  it('rejects a due date without a time-zone offset', async () => {
-    const res = await api()
-      .post('/api/assignments')
-      .set(await prof())
-      .send({ ...validAssignment, dueDate: '2026-12-30T22:00' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.details.dueDate).toBeDefined();
+  it('validates the due date, link, type and course', async () => {
+    const detail = async (body) => (await post(body)).body.error.details;
+    expect(await detail({ dueDate: '2026-12-30T22:00' })).toHaveProperty('dueDate');
+    expect(await detail({ onedriveUrl: 'http://1drv.ms/x' })).toHaveProperty('onedriveUrl');
+    expect(await detail({ submissionType: 'PAIR' })).toHaveProperty('submissionType');
+    expect(await detail({ courseId: undefined })).toHaveProperty('courseId');
   });
 
-  it('rejects a non-https OneDrive link', async () => {
-    const res = await api()
-      .post('/api/assignments')
-      .set(await prof())
-      .send({ ...validAssignment, onedriveUrl: 'http://1drv.ms/x' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.details.onedriveUrl).toBeDefined();
+  it('accepts only groups from the same course for SPECIFIC_GROUPS', async () => {
+    expect((await post({ targetType: 'SPECIFIC_GROUPS' })).status).toBe(400);
+    for (const groupId of [MISSING, G.queryCrew]) {
+      const res = await post({ targetType: 'SPECIFIC_GROUPS', groupIds: [groupId] });
+      expect(res.status).toBe(400);
+      expect(res.body.error.message).toBe('One or more selected groups are not in this course.');
+    }
   });
 
-  it('requires existing groups for SPECIFIC_GROUPS', async () => {
-    const auth = await prof();
-    const none = await api()
-      .post('/api/assignments')
-      .set(auth)
-      .send({ ...validAssignment, targetType: 'SPECIFIC_GROUPS' });
-    expect(none.status).toBe(400);
-    const unknown = await api()
-      .post('/api/assignments')
-      .set(auth)
-      .send({ ...validAssignment, targetType: 'SPECIFIC_GROUPS', groupIds: ['00000000-0000-4000-8000-000000000999'] });
-    expect(unknown.status).toBe(400);
-    expect(unknown.body.error.message).toBe('One or more selected groups do not exist.');
+  it('gives individual work to every enrolled student, never to chosen groups', async () => {
+    const res = await post({ submissionType: 'INDIVIDUAL' });
+    expect(res.status).toBe(201);
+    const detail = await open('prof@joineazy.edu', res.body.assignment.id);
+    expect(detail.body.submissions).toHaveLength(6);
+    expect((await post({ submissionType: 'INDIVIDUAL', targetType: 'SPECIFIC_GROUPS', groupIds: [G.alpha] })).status).toBe(400);
   });
 
-  it('is professor-only', async () => {
-    const res = await api().post('/api/assignments').set(await as('aarav@joineazy.edu')).send(validAssignment);
-    expect(res.status).toBe(403);
+  it('is limited to the professor who teaches the course', async () => {
+    expect((await post({}, await as('aarav@joineazy.edu'))).status).toBe(403);
+    const other = await as('prof.menon@joineazy.edu');
+    const url = `/api/assignments/${A.schema}`;
+    expect((await post({}, other)).status).toBe(404);
+    expect((await api().get(url).set(other)).status).toBe(404);
+    expect((await api().patch(url).set(other).send({ title: 'Hijacked' })).status).toBe(404);
+    expect((await api().delete(url).set(other)).status).toBe(404);
+    expect((await open('prof@joineazy.edu', A.schema)).body.assignment.title).toBe('Relational Schema Design');
   });
 
-  it('lists every assignment with targeted and submitted group counts', async () => {
-    const res = await api().get('/api/assignments').set(await prof());
-    expect(res.status).toBe(200);
-    const counts = Object.fromEntries(res.body.assignments.map((a) => [a.id, [a.targetedGroups, a.submittedGroups]]));
-    expect(counts).toEqual({
-      [A.schema]: [3, 2],
-      [A.restApi]: [3, 1],
-      [A.reactUi]: [2, 0],
-      [A.designReport]: [3, 1],
+  it('shows who submitted and filters by status', async () => {
+    const all = (await open('prof@joineazy.edu', A.schema)).body;
+    expect(all.counts).toEqual({ SUBMITTED: 2, ACKNOWLEDGED: 0, PENDING: 0, OVERDUE: 1 });
+    expect(all.course.code).toBe('CS301');
+    expect(all.submissions.find((s) => s.ownerId === G.alpha)).toMatchObject({
+      ownerType: 'GROUP', ownerName: 'Alpha Builders', status: 'SUBMITTED', confirmedBy: { fullName: 'Aarav Mehta' },
     });
+    expect(all.submissions.find((s) => s.ownerId === G.alpha).members.map((m) => m.memberRole)).toEqual(['LEADER', 'MEMBER']);
+
+    const overdue = (await open('prof@joineazy.edu', A.schema, '?status=OVERDUE')).body;
+    expect(overdue.submissions.map((s) => s.ownerName)).toEqual(['Data Forge']);
+    expect(overdue.counts).toEqual(all.counts);
+    expect((await open('prof@joineazy.edu', A.schema, '?status=LOST')).status).toBe(400);
   });
 
-  it('shows per-group status on the detail view', async () => {
-    const res = await api().get(`/api/assignments/${A.schema}`).set(await prof());
-    expect(res.status).toBe(200);
-    const statuses = Object.fromEntries(res.body.groups.map((g) => [g.name, g.status]));
-    expect(statuses).toEqual({ 'Alpha Builders': 'SUBMITTED', 'Cloud Nine': 'SUBMITTED', 'Data Forge': 'OVERDUE' });
-    expect(res.body.groups.find((g) => g.name === 'Alpha Builders').confirmedBy).toMatchObject({
-      fullName: 'Aarav Mehta',
+  it('lists each student for individual work', async () => {
+    const { submissions } = (await open('prof@joineazy.edu', A.gitReflection)).body;
+    const status = Object.fromEntries(submissions.map((s) => [s.studentCode, s.status]));
+    expect(status).toEqual({
+      'ST-101': 'PENDING', 'ST-102': 'SUBMITTED', 'ST-103': 'ACKNOWLEDGED',
+      'ST-104': 'PENDING', 'ST-105': 'PENDING', 'ST-106': 'PENDING',
     });
   });
 
   it('edits fields and retargets atomically', async () => {
-    const auth = await prof();
-    const res = await api()
-      .patch(`/api/assignments/${A.designReport}`)
-      .set(auth)
-      .send({ title: 'System Design Report v2', targetType: 'SPECIFIC_GROUPS', groupIds: [G.dataForge] });
+    const res = await patch(A.designReport, { title: 'Report v2', targetType: 'SPECIFIC_GROUPS', groupIds: [G.dataForge] });
     expect(res.status).toBe(200);
-    expect(res.body.assignment).toMatchObject({
-      title: 'System Design Report v2',
-      targetType: 'SPECIFIC_GROUPS',
-      groupIds: [G.dataForge],
-    });
-    expect(byId(await studentList('aarav@joineazy.edu'), A.designReport)).toBeUndefined();
-    expect(byId(await studentList('rohan@joineazy.edu'), A.designReport)).toBeDefined();
+    expect(res.body.assignment).toMatchObject({ title: 'Report v2', targetType: 'SPECIFIC_GROUPS', groupIds: [G.dataForge] });
+    expect(await visible('aarav@joineazy.edu')).not.toContain(A.designReport);
+    expect(await visible('rohan@joineazy.edu')).toContain(A.designReport);
+    expect((await patch(A.restApi, { targetType: 'SPECIFIC_GROUPS' })).status).toBe(400);
   });
 
   it('counts only currently targeted groups after retargeting', async () => {
-    const auth = await prof();
-    await api()
-      .patch(`/api/assignments/${A.restApi}`)
-      .set(auth)
-      .send({ targetType: 'SPECIFIC_GROUPS', groupIds: [G.dataForge] });
-    const list = await api().get('/api/assignments').set(auth);
-    const restApi = list.body.assignments.find((a) => a.id === A.restApi);
-    expect([restApi.targetedGroups, restApi.submittedGroups]).toEqual([1, 0]);
+    await patch(A.restApi, { targetType: 'SPECIFIC_GROUPS', groupIds: [G.dataForge] });
+    expect((await open('prof@joineazy.edu', A.restApi)).body.counts).toEqual({ SUBMITTED: 0, ACKNOWLEDGED: 0, PENDING: 1, OVERDUE: 0 });
   });
 
-  it('requires groupIds when switching to SPECIFIC_GROUPS', async () => {
-    const res = await api()
-      .patch(`/api/assignments/${A.restApi}`)
-      .set(await prof())
-      .send({ targetType: 'SPECIFIC_GROUPS' });
-    expect(res.status).toBe(400);
+  it('changes the submission type only before anyone submits', async () => {
+    const locked = await patch(A.restApi, { submissionType: 'INDIVIDUAL' });
+    expect(locked.status).toBe(409);
+    // reactUi targets specific groups and has no submissions; the switch clears its targets.
+    const switched = await patch(A.reactUi, { submissionType: 'INDIVIDUAL' });
+    expect(switched.body.assignment).toMatchObject({ submissionType: 'INDIVIDUAL', targetType: 'ALL', groupIds: [] });
+    expect((await patch(A.reactUi, { targetType: 'SPECIFIC_GROUPS', groupIds: [G.alpha] })).status).toBe(400);
+    const back = await patch(A.reactUi, { submissionType: 'GROUP', targetType: 'SPECIFIC_GROUPS', groupIds: [G.alpha] });
+    expect(back.body.assignment).toMatchObject({ submissionType: 'GROUP', groupIds: [G.alpha] });
   });
 
   it('deletes an assignment', async () => {
-    const auth = await prof();
-    expect((await api().delete(`/api/assignments/${A.reactUi}`).set(auth)).status).toBe(204);
-    expect((await api().get(`/api/assignments/${A.reactUi}`).set(auth)).status).toBe(404);
+    expect((await api().delete(`/api/assignments/${A.restApi}`).set(await prof())).status).toBe(204);
+    expect((await open('prof@joineazy.edu', A.restApi)).status).toBe(404);
   });
 });
 
-describe('student assignment view', () => {
-  it('shows ALL assignments plus those targeting the student’s group', async () => {
-    const aarav = await studentList('aarav@joineazy.edu');
-    expect(aarav.group).toMatchObject({ id: G.alpha, name: 'Alpha Builders' });
-    expect(Object.fromEntries(aarav.assignments.map((a) => [a.id, a.submission.status]))).toEqual({
-      [A.schema]: 'SUBMITTED',
-      [A.restApi]: 'SUBMITTED',
-      [A.reactUi]: 'PENDING',
-      [A.designReport]: 'PENDING',
-    });
-    const rohan = await studentList('rohan@joineazy.edu');
-    expect(rohan.assignments.map((a) => a.id)).not.toContain(A.reactUi);
-    expect(byId(rohan, A.schema).submission.status).toBe('OVERDUE');
+describe('student assignment page', () => {
+  it('shows the details, course, group and submission state', async () => {
+    const { body } = await open('aarav@joineazy.edu', A.reactUi);
+    expect(body.course.code).toBe('CS301');
+    expect(body.group.name).toBe('Alpha Builders');
+    expect(body.assignment).toMatchObject({ submissionType: 'GROUP', submission: { status: 'PENDING', canSubmit: true } });
+    expect((await open('diya@joineazy.edu', A.reactUi)).body.assignment.submission.canSubmit).toBe(false);
   });
 
-  it('shows an ungrouped student the ALL assignments but blocks confirming', async () => {
-    const ananya = await studentList('ananya@joineazy.edu');
-    expect(ananya.group).toBeNull();
-    expect(ananya.assignments).toHaveLength(3);
-    expect(ananya.assignments.every((a) => a.submission.status === 'NO_GROUP')).toBe(true);
+  it('hides work from other groups, other courses and missing ids', async () => {
+    for (const [email, id] of [
+      ['rohan@joineazy.edu', A.reactUi],
+      ['ananya@joineazy.edu', A.normalization],
+      ['aarav@joineazy.edu', MISSING],
+    ]) {
+      expect((await open(email, id)).status).toBe(404);
+      expect((await ack(email, id)).status).toBe(404);
+    }
+  });
+
+  it('shows an ungrouped student group work but blocks confirming it', async () => {
+    const { body } = await open('ananya@joineazy.edu', A.restApi);
+    expect(body.assignment.submission).toMatchObject({ status: 'NO_GROUP', canSubmit: false });
     const res = await ack('ananya@joineazy.edu', A.restApi);
     expect(res.status).toBe(409);
     expect(res.body.error.message).toBe('Join or create a group before confirming a submission.');
   });
 });
 
-describe('two-step submission', () => {
-  it('refuses confirmation before step one', async () => {
-    const res = await confirm('aarav@joineazy.edu', A.reactUi);
-    expect(res.status).toBe(409);
-    expect(res.body.error.message).toBe('Confirm that your work is uploaded (step 1) before the final confirmation.');
-  });
+describe('group submission', () => {
+  it('records both steps by the leader and shows the result to every member', async () => {
+    expect((await confirm('aarav@joineazy.edu', A.reactUi)).body.error.message).toMatch(/step 1/);
 
-  it('records both steps, then treats a repeat confirmation as a no-op', async () => {
     const step1 = await ack('aarav@joineazy.edu', A.reactUi);
-    expect(step1.status).toBe(200);
     expect(step1.body.submission).toMatchObject({ status: 'ACKNOWLEDGED', acknowledgedByMe: true });
+    expect((await open('diya@joineazy.edu', A.reactUi)).body.assignment.submission).toMatchObject({
+      status: 'ACKNOWLEDGED', acknowledgedByMe: false, acknowledgedBy: { id: U.aarav },
+    });
 
     const step2 = await confirm('aarav@joineazy.edu', A.reactUi, { notes: 'Final build uploaded.' });
-    expect(step2.status).toBe(200);
     expect(step2.body.submission).toMatchObject({
-      status: 'SUBMITTED',
-      isLate: false,
-      notes: 'Final build uploaded.',
-      confirmedBy: { id: U.aarav, fullName: 'Aarav Mehta' },
+      status: 'SUBMITTED', isLate: false, notes: 'Final build uploaded.', confirmedBy: { id: U.aarav },
     });
-    expect(new Date(step2.body.submission.confirmedAt) >= new Date(step2.body.submission.acknowledgedAt)).toBe(true);
-
     const repeat = await confirm('aarav@joineazy.edu', A.reactUi);
     expect(repeat.status).toBe(200);
     expect(repeat.body.submission.confirmedAt).toBe(step2.body.submission.confirmedAt);
 
-    const diyaView = byId(await studentList('diya@joineazy.edu'), A.reactUi);
-    expect(diyaView.submission.status).toBe('SUBMITTED');
+    expect((await open('diya@joineazy.edu', A.reactUi)).body.assignment.submission.status).toBe('SUBMITTED');
+    expect((await ack('aarav@joineazy.edu', A.reactUi)).status).toBe(409);
   });
 
-  it('requires the confirming student to have done step one personally', async () => {
+  it('refuses both steps from a member who isn’t the leader', async () => {
+    const step1 = await ack('diya@joineazy.edu', A.reactUi);
+    expect(step1.status).toBe(403);
+    expect(step1.body.error.message).toBe('Only your group leader can confirm this submission.');
     await ack('aarav@joineazy.edu', A.reactUi);
+    expect((await confirm('diya@joineazy.edu', A.reactUi)).status).toBe(403);
+  });
+
+  it('checks leadership per course: Aarav leads in CS301 but not in CS340', async () => {
+    expect((await ack('aarav@joineazy.edu', A.queryLab)).status).toBe(403);
+    expect((await confirm('diya@joineazy.edu', A.queryLab)).body.submission.status).toBe('SUBMITTED');
+  });
+
+  it('asks a new leader to redo step one', async () => {
+    await ack('aarav@joineazy.edu', A.reactUi);
+    await api().delete(`/api/groups/${G.alpha}/members/${U.aarav}`).set(await as('aarav@joineazy.edu'));
     expect((await confirm('diya@joineazy.edu', A.reactUi)).status).toBe(409);
     expect((await ack('diya@joineazy.edu', A.reactUi)).status).toBe(200);
     expect((await confirm('diya@joineazy.edu', A.reactUi)).body.submission.confirmedBy.id).toBe(U.diya);
   });
 
-  it('refuses step one on an assignment already submitted', async () => {
-    const res = await ack('aarav@joineazy.edu', A.schema);
-    expect(res.status).toBe(409);
-  });
-
-  it('hides assignments that do not target the student’s group', async () => {
-    expect((await ack('rohan@joineazy.edu', A.reactUi)).status).toBe(404);
-    expect((await ack('rohan@joineazy.edu', '00000000-0000-4000-8000-000000000999')).status).toBe(404);
-  });
-
   it('allows a late submission and flags it', async () => {
     await ack('rohan@joineazy.edu', A.schema);
-    const res = await confirm('rohan@joineazy.edu', A.schema);
-    expect(res.body.submission).toMatchObject({ status: 'SUBMITTED', isLate: true });
+    expect((await confirm('rohan@joineazy.edu', A.schema)).body.submission).toMatchObject({ status: 'SUBMITTED', isLate: true });
   });
 
   it('is student-only', async () => {
     expect((await ack('prof@joineazy.edu', A.reactUi)).status).toBe(403);
+  });
+});
+
+describe('individual submission', () => {
+  it('belongs to one student, without needing a group or a leader', async () => {
+    // Diya is a plain member in CS301; Ananya has no group there.
+    expect((await ack('ananya@joineazy.edu', A.gitReflection)).body.submission.status).toBe('ACKNOWLEDGED');
+    expect((await confirm('ananya@joineazy.edu', A.gitReflection)).body.submission).toMatchObject({
+      status: 'SUBMITTED', confirmedBy: { id: U.ananya },
+    });
+    expect((await open('aarav@joineazy.edu', A.gitReflection)).body.assignment.submission.status).toBe('PENDING');
+    expect((await ack('diya@joineazy.edu', A.gitReflection)).body.error.message).toBe('You have already submitted this assignment.');
+  });
+
+  it('doesn’t let one student’s step one unlock another’s step two', async () => {
+    await ack('aarav@joineazy.edu', A.gitReflection);
+    expect((await confirm('diya@joineazy.edu', A.normalization)).status).toBe(409);
+    expect((await confirm('rohan@joineazy.edu', A.gitReflection)).status).toBe(409);
   });
 });

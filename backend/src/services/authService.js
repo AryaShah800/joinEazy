@@ -8,10 +8,15 @@ import * as users from '../repositories/userRepository.js';
 // Compared against when the email is unknown, so response time doesn't reveal which emails exist.
 const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', 10);
 
+const HOME = { STUDENT: '/student', ADMIN: '/professor' };
+
+// Every way of signing in answers the same: the token, the user, and where their role starts.
+const session = (user) => ({ token: signToken(user), user, redirectTo: HOME[user.role] });
+
 export async function register({ fullName, email, studentCode, password }) {
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await users.createStudent({ fullName, email, studentCode, passwordHash });
-  return { token: signToken(user), user };
+  return session(user);
 }
 
 export async function login({ email, password }) {
@@ -19,7 +24,7 @@ export async function login({ email, password }) {
   const ok = await bcrypt.compare(password, record?.passwordHash ?? DUMMY_HASH);
   if (!record || !ok) throw unauthorized('Invalid email or password.');
   const { passwordHash: _omit, ...user } = record;
-  return { token: signToken(user), user };
+  return session(user);
 }
 
 /**
@@ -31,7 +36,7 @@ export async function google({ credential, password, studentCode }) {
   const { googleId, email, fullName } = await verifyGoogleCredential(credential);
 
   const linked = await users.findByGoogleId(googleId);
-  if (linked) return { created: false, token: signToken(linked), user: linked };
+  if (linked) return { created: false, ...session(linked) };
 
   const record = await users.findByEmailWithHash(email);
   if (record) {
@@ -41,7 +46,7 @@ export async function google({ credential, password, studentCode }) {
     }
     if (!(await bcrypt.compare(password, passwordHash))) throw unauthorized('Password is incorrect.');
     if (!(await users.linkGoogleId(user.id, googleId))) throw conflict('This email is linked to a different Google account.');
-    return { created: false, token: signToken(user), user };
+    return { created: false, ...session(user) };
   }
 
   if (!studentCode) {
@@ -50,7 +55,7 @@ export async function google({ credential, password, studentCode }) {
   // Nobody knows this password, so the account can only be entered through Google.
   const passwordHash = await bcrypt.hash(randomBytes(32).toString('base64url'), 10);
   const user = await users.createGoogleStudent({ fullName, email, studentCode, passwordHash, googleId });
-  return { created: true, token: signToken(user), user };
+  return { created: true, ...session(user) };
 }
 
 export async function me(userId) {

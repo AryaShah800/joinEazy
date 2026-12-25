@@ -1,7 +1,8 @@
-import { isLateSql, personSql, statusSql, TARGETS_CTE } from './sql.js';
+import { isLateSql, personSql, statusSql, TARGET_SUBMISSION_JOIN, TARGETS_CTE } from './sql.js';
 
 const COLUMNS = `
-  a.id, a.title, a.description, a.onedrive_url AS "onedriveUrl", a.due_date AS "dueDate",
+  a.id, a.course_id AS "courseId", a.submission_type AS "submissionType",
+  a.title, a.description, a.onedrive_url AS "onedriveUrl", a.due_date AS "dueDate",
   a.target_type AS "targetType", a.created_at AS "createdAt", a.updated_at AS "updatedAt",
   COALESCE((SELECT array_agg(ag.group_id::text ORDER BY ag.group_id)
             FROM assignment_groups ag WHERE ag.assignment_id = a.id), '{}') AS "groupIds"`;
@@ -15,6 +16,14 @@ export async function findById(db, id) {
   return rows[0] ?? null;
 }
 
+export async function listForCourse(db, courseId) {
+  const { rows } = await db.query(
+    `SELECT ${COLUMNS} FROM assignments a WHERE a.course_id = $1 ORDER BY a.due_date, a.title`,
+    [courseId],
+  );
+  return rows;
+}
+
 export async function lockById(db, id) {
   const { rows } = await db.query('SELECT id FROM assignments WHERE id = $1 FOR UPDATE', [id]);
   return rows.length > 0;
@@ -25,78 +34,80 @@ export async function lockByIdShared(db, id) {
   return rows.length > 0;
 }
 
-export async function listWithCounts(db) {
-  const { rows } = await db.query(`
-    WITH ${TARGETS_CTE},
-    stats AS (
-      SELECT t.assignment_id,
-             count(*)::int AS targeted,
-             count(s.id) FILTER (WHERE s.status = 'SUBMITTED')::int AS submitted
-      FROM targets t
-      LEFT JOIN submissions s ON s.assignment_id = t.assignment_id AND s.group_id = t.group_id
-      GROUP BY t.assignment_id
-    )
-    SELECT ${COLUMNS},
-           COALESCE(st.targeted, 0) AS "targetedGroups",
-           COALESCE(st.submitted, 0) AS "submittedGroups"
-    FROM assignments a
-    LEFT JOIN stats st ON st.assignment_id = a.id
-    ORDER BY a.due_date, a.title`);
-  return rows;
+export async function hasSubmissions(db, id) {
+  const { rowCount } = await db.query('SELECT 1 FROM submissions WHERE assignment_id = $1 LIMIT 1', [id]);
+  return rowCount > 0;
 }
 
-export async function groupStatuses(db, assignmentId) {
+// One row per group or student who owes a submission, for a whole course or a single assignment.
+export async function submissionRows(db, { courseId, assignmentId = null }) {
   const { rows } = await db.query(
     `WITH ${TARGETS_CTE}
-     SELECT g.id AS "groupId", g.name,
-            (SELECT count(*)::int FROM group_members gm WHERE gm.group_id = g.id) AS "memberCount",
+     SELECT t.assignment_id AS "assignmentId",
+            CASE WHEN t.group_id IS NULL THEN 'STUDENT' ELSE 'GROUP' END AS "ownerType",
+            COALESCE(t.group_id, t.student_id) AS "ownerId",
+            COALESCE(g.name, u.full_name) AS "ownerName",
+            u.student_code AS "studentCode",
+            (SELECT json_agg(json_build_object('id', m.id, 'fullName', m.full_name, 'studentCode', m.student_code,
+                                               'memberRole', gm.member_role)
+                             ORDER BY gm.member_role = 'LEADER' DESC, gm.joined_at, m.full_name)
+             FROM group_members gm JOIN users m ON m.id = gm.user_id WHERE gm.group_id = t.group_id) AS members,
             ${statusSql('s', 'a')} AS status, ${isLateSql('s', 'a')} AS "isLate",
             ${SUBMISSION_COLUMNS}
      FROM targets t
      JOIN assignments a ON a.id = t.assignment_id
-     JOIN groups g ON g.id = t.group_id
-     LEFT JOIN submissions s ON s.assignment_id = t.assignment_id AND s.group_id = t.group_id
+     LEFT JOIN groups g ON g.id = t.group_id
+     LEFT JOIN users u ON u.id = t.student_id
+     ${TARGET_SUBMISSION_JOIN}
      LEFT JOIN users au ON au.id = s.acknowledged_by
      LEFT JOIN users cu ON cu.id = s.confirmed_by
-     WHERE t.assignment_id = $1
-     ORDER BY g.name`,
-    [assignmentId],
+     WHERE a.course_id = $1 AND ($2::uuid IS NULL OR a.id = $2)
+     ORDER BY COALESCE(g.name, u.full_name)`,
+    [courseId, assignmentId],
   );
   return rows;
 }
 
-// Assignments visible to a group (ALL + targeted), with that group's submission state.
-// groupId may be null for an ungrouped student, who sees ALL assignments only.
-export async function listForGroup(db, { groupId, userId, assignmentId = null }) {
+// Assignments a student can see in their enrolled courses, each with the state of their own
+// submission or their group's. Ungrouped students see group work aimed at ALL as NO_GROUP.
+export async function listForStudent(db, { userId, courseId = null, assignmentId = null }) {
   const { rows } = await db.query(
     `SELECT ${COLUMNS},
-            CASE WHEN $1::uuid IS NULL THEN 'NO_GROUP' ELSE ${statusSql('s', 'a')} END AS status,
+            CASE WHEN a.submission_type = 'GROUP' AND gm.group_id IS NULL THEN 'NO_GROUP'
+                 ELSE ${statusSql('s', 'a')} END AS status,
             ${isLateSql('s', 'a')} AS "isLate",
-            COALESCE(s.status = 'ACKNOWLEDGED' AND s.acknowledged_by = $2, false) AS "acknowledgedByMe",
+            (a.submission_type = 'INDIVIDUAL' OR COALESCE(gm.member_role = 'LEADER', false)) AS "canSubmit",
+            COALESCE(s.status = 'ACKNOWLEDGED' AND s.acknowledged_by = $1, false) AS "acknowledgedByMe",
             ${SUBMISSION_COLUMNS}
      FROM assignments a
-     LEFT JOIN submissions s ON s.assignment_id = a.id AND s.group_id = $1
+     JOIN enrollments e ON e.course_id = a.course_id AND e.student_id = $1
+     LEFT JOIN group_members gm ON gm.course_id = a.course_id AND gm.user_id = $1
+     LEFT JOIN submissions s ON s.assignment_id = a.id
+       AND ((a.submission_type = 'GROUP' AND s.group_id = gm.group_id)
+         OR (a.submission_type = 'INDIVIDUAL' AND s.student_id = $1))
      LEFT JOIN users au ON au.id = s.acknowledged_by
      LEFT JOIN users cu ON cu.id = s.confirmed_by
      WHERE (a.target_type = 'ALL'
-            OR EXISTS (SELECT 1 FROM assignment_groups ag WHERE ag.assignment_id = a.id AND ag.group_id = $1))
+            OR EXISTS (SELECT 1 FROM assignment_groups ag WHERE ag.assignment_id = a.id AND ag.group_id = gm.group_id))
+       AND ($2::uuid IS NULL OR a.course_id = $2)
        AND ($3::uuid IS NULL OR a.id = $3)
      ORDER BY a.due_date, a.title`,
-    [groupId, userId, assignmentId],
+    [userId, courseId, assignmentId],
   );
   return rows;
 }
 
-export async function insert(db, { title, description, onedriveUrl, dueDate, targetType, createdBy }) {
+export async function insert(db, { courseId, submissionType, title, description, onedriveUrl, dueDate, targetType, createdBy }) {
   const { rows } = await db.query(
-    `INSERT INTO assignments (title, description, onedrive_url, due_date, target_type, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [title, description, onedriveUrl, dueDate, targetType, createdBy],
+    `INSERT INTO assignments (course_id, submission_type, title, description, onedrive_url, due_date, target_type, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [courseId, submissionType, title, description, onedriveUrl, dueDate, targetType, createdBy],
   );
   return rows[0].id;
 }
 
 const UPDATABLE = {
+  submissionType: 'submission_type',
   title: 'title',
   description: 'description',
   onedriveUrl: 'onedrive_url',
@@ -115,14 +126,18 @@ export async function replaceTargets(db, assignmentId, groupIds) {
   await db.query('DELETE FROM assignment_groups WHERE assignment_id = $1', [assignmentId]);
   if (groupIds.length === 0) return;
   await db.query(
-    `INSERT INTO assignment_groups (assignment_id, group_id)
-     SELECT $1, unnest($2::uuid[])`,
+    `INSERT INTO assignment_groups (assignment_id, group_id, course_id)
+     SELECT a.id, target.group_id, a.course_id
+     FROM assignments a, unnest($2::uuid[]) AS target(group_id) WHERE a.id = $1`,
     [assignmentId, groupIds],
   );
 }
 
-export async function countExistingGroups(db, groupIds) {
-  const { rows } = await db.query('SELECT count(*)::int AS n FROM groups WHERE id = ANY($1::uuid[])', [groupIds]);
+export async function countCourseGroups(db, courseId, groupIds) {
+  const { rows } = await db.query(
+    'SELECT count(*)::int AS n FROM groups WHERE course_id = $1 AND id = ANY($2::uuid[])',
+    [courseId, groupIds],
+  );
   return rows[0].n;
 }
 

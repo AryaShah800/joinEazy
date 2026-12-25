@@ -1,52 +1,57 @@
 import { withTransaction } from '../config/db.js';
-import { conflict, notFound } from '../lib/errors.js';
-import { listForGroup, lockByIdShared } from '../repositories/assignmentRepository.js';
+import { conflict, forbidden, notFound } from '../lib/errors.js';
+import { findById, listForStudent, lockByIdShared } from '../repositories/assignmentRepository.js';
 import { findMembership, lockGroupShared } from '../repositories/groupRepository.js';
 import * as submissions from '../repositories/submissionRepository.js';
 import { toStudentView } from './assignmentService.js';
 
 const STEP_ONE_REQUIRED = 'Confirm that your work is uploaded (step 1) before the final confirmation.';
-
 const NO_GROUP = 'Join or create a group before confirming a submission.';
+const LEADER_ONLY = 'Only your group leader can confirm this submission.';
 
-// Shared locks, always assignment then group, keep retargeting and membership changes
-// from interleaving with a submission; membership is re-read once the group is locked.
-async function loadContext(db, user, assignmentId) {
-  if (!(await lockByIdShared(db, assignmentId))) throw notFound('Assignment not found.');
-  const candidate = await findMembership(db, user.id);
-  if (!candidate) throw conflict(NO_GROUP);
-  await lockGroupShared(db, candidate.groupId);
-  const membership = await findMembership(db, user.id);
-  if (membership?.groupId !== candidate.groupId) throw conflict('Your group changed. Refresh and try again.');
-
-  const [row] = await listForGroup(db, { groupId: membership.groupId, userId: user.id, assignmentId });
-  if (!row) throw notFound('Assignment not found.');
-  return { groupId: membership.groupId };
-}
-
-async function view(db, user, assignmentId, groupId) {
-  const [row] = await listForGroup(db, { groupId, userId: user.id, assignmentId });
+async function view(db, user, assignmentId) {
+  const [row] = await listForStudent(db, { userId: user.id, assignmentId });
   if (!row) throw notFound('Assignment not found.');
   return toStudentView(row);
 }
 
+// Resolves who owns the submission: the student, or the group they lead.
+// Shared locks, always assignment then group, keep retargeting and leadership changes
+// from interleaving with a submission; membership is re-read once the group is locked.
+async function loadOwner(db, user, assignmentId) {
+  if (!(await lockByIdShared(db, assignmentId))) throw notFound('Assignment not found.');
+  const { courseId, submissionType } = await findById(db, assignmentId);
+  // Also rejects students who aren't enrolled or whose group isn't targeted.
+  await view(db, user, assignmentId);
+  if (submissionType === 'INDIVIDUAL') return { assignmentId, type: submissionType, ownerId: user.id, userId: user.id };
+
+  const candidate = await findMembership(db, courseId, user.id);
+  if (!candidate) throw conflict(NO_GROUP);
+  await lockGroupShared(db, candidate.groupId);
+  const membership = await findMembership(db, courseId, user.id);
+  if (membership?.groupId !== candidate.groupId) throw conflict('Your group changed. Refresh and try again.');
+  if (membership.memberRole !== 'LEADER') throw forbidden(LEADER_ONLY);
+  await view(db, user, assignmentId);
+  return { assignmentId, type: submissionType, ownerId: membership.groupId, userId: user.id };
+}
+
 export function acknowledge(user, assignmentId) {
   return withTransaction(async (db) => {
-    const { groupId } = await loadContext(db, user, assignmentId);
-    const ok = await submissions.acknowledge(db, { assignmentId, groupId, userId: user.id });
-    if (!ok) throw conflict('Your group has already submitted this assignment.');
-    return view(db, user, assignmentId, groupId);
+    const owner = await loadOwner(db, user, assignmentId);
+    if (!(await submissions.acknowledge(db, owner))) {
+      throw conflict(`${owner.type === 'GROUP' ? 'Your group has' : 'You have'} already submitted this assignment.`);
+    }
+    return view(db, user, assignmentId);
   });
 }
 
 export function confirm(user, assignmentId, { notes }) {
   return withTransaction(async (db) => {
-    const { groupId } = await loadContext(db, user, assignmentId);
-    const confirmed = await submissions.confirm(db, { assignmentId, groupId, userId: user.id, notes });
-    if (!confirmed) {
-      const existing = await submissions.find(db, { assignmentId, groupId });
+    const owner = await loadOwner(db, user, assignmentId);
+    if (!(await submissions.confirm(db, { ...owner, notes }))) {
+      const existing = await submissions.find(db, owner);
       if (existing?.status !== 'SUBMITTED') throw conflict(STEP_ONE_REQUIRED);
     }
-    return view(db, user, assignmentId, groupId);
+    return view(db, user, assignmentId);
   });
 }
