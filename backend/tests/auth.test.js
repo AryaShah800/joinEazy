@@ -58,6 +58,17 @@ describe('auth', () => {
     });
   });
 
+  it('rejects a password made of spaces, and long names in plain words', async () => {
+    const res = await api()
+      .post('/api/auth/register')
+      .send({ ...newStudent, fullName: 'x'.repeat(81), email: 'blank@joineazy.edu', studentCode: 'ST-204', password: ' '.repeat(8) });
+    expect(res.status).toBe(400);
+    expect(res.body.error.details).toEqual({
+      fullName: ['Use at most 80 characters.'],
+      password: ['Password must be at least 8 characters, not counting spaces at the ends.'],
+    });
+  });
+
   it('rejects a duplicate student ID with 409', async () => {
     const res = await api()
       .post('/api/auth/register')
@@ -93,6 +104,30 @@ describe('auth', () => {
     const res = await api().post('/api/auth/login').send({ email: 'aarav@joineazy.edu', password: 'wrong-pass' });
     expect(res.status).toBe(401);
     expect(res.body.error).toEqual({ code: 'UNAUTHORIZED', message: 'Invalid email or password.' });
+  });
+
+  it('blocks sign-in to an account after 10 wrong passwords, without locking other accounts', async () => {
+    const login = (email, password) => api().post('/api/auth/login').send({ email, password });
+    for (let i = 0; i < 10; i += 1) expect((await login('meera@joineazy.edu', `wrong-${i}`)).status).toBe(401);
+    const blocked = await login('meera@joineazy.edu', 'Student@1234');
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    expect((await login('rohan@joineazy.edu', 'Student@1234')).status).toBe(200);
+  });
+
+  it('doesn’t count successful sign-ins towards the limit', async () => {
+    const login = () => api().post('/api/auth/login').send({ email: 'kabir@joineazy.edu', password: 'Student@1234' });
+    for (let i = 0; i < 11; i += 1) expect((await login()).status).toBe(200);
+  });
+
+  it('ends only the signed-out session', async () => {
+    const login = async () =>
+      (await api().post('/api/auth/login').send({ email: 'diya@joineazy.edu', password: 'Student@1234' })).body.token;
+    const [here, elsewhere] = [await login(), await login()];
+    expect((await api().post('/api/auth/logout').set(bearer(here))).status).toBe(204);
+    expect((await api().get('/api/auth/me').set(bearer(here))).status).toBe(401);
+    expect((await api().get('/api/courses').set(bearer(here))).status).toBe(401);
+    expect((await api().get('/api/auth/me').set(bearer(elsewhere))).status).toBe(200);
   });
 
   it('returns the current user from /auth/me', async () => {

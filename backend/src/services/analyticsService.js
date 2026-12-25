@@ -14,7 +14,8 @@ export function breakdownTotals(breakdown) {
   return { expected, submitted: breakdown.submitted, completionRate: percent(breakdown.submitted, expected) };
 }
 
-export function studentTotals(rows) {
+export function studentTotals(all) {
+  const rows = all.filter((row) => row.status !== 'NOT_ASSIGNED');
   const totals = { assigned: rows.length, submitted: 0, acknowledged: 0, pending: 0, overdue: 0, late: 0, percent: 0 };
   for (const row of rows) {
     // Work waiting on a group still counts as pending for the student.
@@ -44,7 +45,11 @@ export function buildCourseOverview({ assignments, submissions, groups, students
   };
   const studentCell = (a, student) => {
     if (a.submissionType === 'INDIVIDUAL') return cell(a.id, student.userId);
-    if (student.group) return cell(a.id, student.group.id);
+    if (student.group) {
+      const shared = cell(a.id, student.group.id);
+      const joinedAfter = shared.confirmedAt && shared.confirmedAt < student.joinedAt;
+      return joinedAfter ? emptyCell(a.id, 'NOT_ASSIGNED') : shared;
+    }
     return emptyCell(a.id, a.targetType === 'ALL' ? 'NO_GROUP' : 'NOT_ASSIGNED');
   };
 

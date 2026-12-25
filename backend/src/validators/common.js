@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+// Fallbacks for rules without their own message; Zod's defaults read like type errors.
+z.config({
+  customError: (issue) => {
+    if (issue.code === 'invalid_type') return issue.input === undefined ? 'This field is required.' : 'This value isn’t valid.';
+    if (issue.code === 'invalid_value') return 'Choose one of the available options.';
+    if (issue.code === 'too_big' && issue.origin === 'string') return `Use at most ${issue.maximum} characters.`;
+    if (issue.code === 'too_big' && issue.origin === 'array') return `Choose at most ${issue.maximum}.`;
+    return undefined;
+  },
+});
+
 export const emailField = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.'));
 
 export const studentCodeField = z

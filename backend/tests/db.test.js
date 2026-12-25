@@ -155,6 +155,10 @@ describe('upgrading a Round 1 database', () => {
     expect(await count(`submissions WHERE group_id = '${G.alpha}' AND acknowledged_by = '${U.diya}'`)).toBe(1);
   });
 
+  it('keeps existing members’ credit for work confirmed before the join date was checked', async () => {
+    expect(await count('group_members gm JOIN submissions s ON s.group_id = gm.group_id WHERE gm.joined_at > s.confirmed_at')).toBe(0);
+  });
+
   it('accepts the demo seed on top and keeps real accounts', async () => {
     await seed({ silent: true });
     expect(await count('courses')).toBe(4);

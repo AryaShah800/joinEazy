@@ -69,11 +69,13 @@ export async function submissionRows(db, { courseId, assignmentId = null }) {
 }
 
 // Assignments a student can see in their enrolled courses, each with the state of their own
-// submission or their group's. Ungrouped students see group work aimed at ALL as NO_GROUP.
+// submission or their group's. Ungrouped students see group work aimed at ALL as NO_GROUP. Work the
+// group confirmed before this student joined isn't theirs, so it is NOT_ASSIGNED.
 export async function listForStudent(db, { userId, courseId = null, assignmentId = null }) {
   const { rows } = await db.query(
     `SELECT ${COLUMNS},
             CASE WHEN a.submission_type = 'GROUP' AND gm.group_id IS NULL THEN 'NO_GROUP'
+                 WHEN a.submission_type = 'GROUP' AND s.confirmed_at < gm.joined_at THEN 'NOT_ASSIGNED'
                  ELSE ${statusSql('s', 'a')} END AS status,
             ${isLateSql('s', 'a')} AS "isLate",
             (a.submission_type = 'INDIVIDUAL' OR COALESCE(gm.member_role = 'LEADER', false)) AS "canSubmit",

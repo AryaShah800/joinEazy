@@ -165,10 +165,12 @@ export async function seed({ reset = false, refreshDates = false, silent = false
     }
 
     for (const [groupId, courseId, name, members] of groups) {
-      await add('groups', { id: groupId, course_id: courseId, name, created_by: members[0] });
+      // Groups formed before any of the work below was signed off, so every member gets the credit.
+      await add('groups', { id: groupId, course_id: courseId, name, created_by: members[0], created_at: hoursAgo(14 * 24) });
       for (const [i, userId] of members.entries()) {
         await add('group_members', {
           group_id: groupId, course_id: courseId, user_id: userId, member_role: i === 0 ? 'LEADER' : 'MEMBER',
+          joined_at: hoursAgo(14 * 24 - i),
         });
       }
     }

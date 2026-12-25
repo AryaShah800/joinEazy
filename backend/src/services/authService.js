@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { AppError, conflict, unauthorized } from '../lib/errors.js';
 import { verifyGoogleCredential } from '../lib/googleAuth.js';
 import { signToken } from '../middleware/authenticate.js';
+import * as sessions from '../repositories/sessionRepository.js';
 import * as users from '../repositories/userRepository.js';
 
 // Compared against when the email is unknown, so response time doesn't reveal which emails exist.
@@ -56,6 +57,10 @@ export async function google({ credential, password, studentCode }) {
   const passwordHash = await bcrypt.hash(randomBytes(32).toString('base64url'), 10);
   const user = await users.createGoogleStudent({ fullName, email, studentCode, passwordHash, googleId });
   return { created: true, ...session(user) };
+}
+
+export async function logout({ jti, expiresAt }) {
+  if (jti) await sessions.revoke(jti, expiresAt);
 }
 
 export async function me(userId) {

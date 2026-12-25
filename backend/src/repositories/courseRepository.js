@@ -99,7 +99,7 @@ export async function studentsWithGroups(db, courseId) {
   const { rows } = await db.query(
     `SELECT u.id AS "userId", u.full_name AS "fullName", u.email, u.student_code AS "studentCode",
             CASE WHEN g.id IS NULL THEN NULL ELSE json_build_object('id', g.id, 'name', g.name) END AS "group",
-            gm.member_role AS "memberRole"
+            gm.member_role AS "memberRole", gm.joined_at AS "joinedAt"
      FROM enrollments e
      JOIN users u ON u.id = e.student_id
      LEFT JOIN group_members gm ON gm.course_id = e.course_id AND gm.user_id = u.id

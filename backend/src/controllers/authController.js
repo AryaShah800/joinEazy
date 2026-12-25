@@ -13,6 +13,11 @@ export async function google(req, res) {
   res.status(created ? 201 : 200).json(session);
 }
 
+export async function logout(req, res) {
+  await authService.logout(req.session);
+  res.status(204).end();
+}
+
 export async function me(req, res) {
   res.json({ user: await authService.me(req.user.id) });
 }

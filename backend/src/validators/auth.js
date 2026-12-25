@@ -8,7 +8,7 @@ export const registerSchema = z.object({
   // bcrypt ignores everything past 72 bytes, so multibyte passwords are measured in bytes.
   password: z
     .string()
-    .min(8, 'Password must be at least 8 characters.')
+    .refine((p) => p.trim().length >= 8, 'Password must be at least 8 characters, not counting spaces at the ends.')
     .refine((p) => Buffer.byteLength(p, 'utf8') <= 72, 'Password is too long (72 bytes maximum).'),
 });
 

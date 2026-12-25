@@ -15,7 +15,7 @@ const validAssignment = {
   title: 'Distributed Systems Quiz Prep',
   description: 'Prepare a two-page summary of consensus algorithms.',
   onedriveUrl: 'https://1drv.ms/f/s!quiz-prep',
-  dueDate: '2026-12-30T22:00:00+05:30',
+  dueDate: '2090-12-30T22:00:00+05:30',
   targetType: 'ALL',
 };
 
@@ -37,16 +37,38 @@ describe('professor assignment management', () => {
     expect(res.status).toBe(201);
     expect(res.body.assignment).toMatchObject({
       courseId: C.fullStack, submissionType: 'GROUP', title: validAssignment.title, targetType: 'ALL', groupIds: [],
-      dueDate: '2026-12-30T16:30:00.000Z',
+      dueDate: '2090-12-30T16:30:00.000Z',
     });
   });
 
   it('validates the due date, link, type and course', async () => {
     const detail = async (body) => (await post(body)).body.error.details;
     expect(await detail({ dueDate: '2026-12-30T22:00' })).toHaveProperty('dueDate');
+    expect(await detail({ dueDate: '2020-01-01T00:00:00Z' })).toEqual({ dueDate: ['Pick a date and time in the future.'] });
     expect(await detail({ onedriveUrl: 'http://1drv.ms/x' })).toHaveProperty('onedriveUrl');
     expect(await detail({ submissionType: 'PAIR' })).toHaveProperty('submissionType');
     expect(await detail({ courseId: undefined })).toHaveProperty('courseId');
+  });
+
+  it('accepts only OneDrive and SharePoint links', async () => {
+    for (const onedriveUrl of ['https://onedrive.live.com/?id=1', 'https://uni-my.sharepoint.com/:f:/g/x']) {
+      expect((await post({ onedriveUrl })).status).toBe(201);
+    }
+    for (const onedriveUrl of ['https://example.com/1drv.ms', 'https://1drv.ms.example.com/x', 'https://1drv.ms@example.com/x']) {
+      expect((await post({ onedriveUrl })).body.error.details).toHaveProperty('onedriveUrl');
+    }
+  });
+
+  it('lets an overdue assignment be edited, but not moved to another past date or a non-OneDrive link', async () => {
+    const { dueDate, onedriveUrl } = (await open('prof@joineazy.edu', A.schema)).body.assignment;
+    expect((await patch(A.schema, { title: 'Schema v2', dueDate, onedriveUrl })).status).toBe(200);
+    expect((await patch(A.schema, { dueDate: '2020-01-01T00:00:00Z' })).body.error.details).toHaveProperty('dueDate');
+    expect((await patch(A.schema, { onedriveUrl: 'https://example.com/x' })).body.error.details).toHaveProperty('onedriveUrl');
+  });
+
+  it('explains limits in plain words', async () => {
+    const { details } = (await post({ title: 'x'.repeat(121), description: undefined })).body.error;
+    expect(details).toEqual({ title: ['Use at most 120 characters.'], description: ['This field is required.'] });
   });
 
   it('accepts only groups from the same course for SPECIFIC_GROUPS', async () => {
@@ -207,6 +229,26 @@ describe('group submission', () => {
   it('allows a late submission and flags it', async () => {
     await ack('rohan@joineazy.edu', A.schema);
     expect((await confirm('rohan@joineazy.edu', A.schema)).body.submission).toMatchObject({ status: 'SUBMITTED', isLate: true });
+  });
+
+  it('shows late work as awaiting confirmation between the two steps', async () => {
+    const step1 = await ack('rohan@joineazy.edu', A.schema);
+    expect(step1.body.submission).toMatchObject({ status: 'ACKNOWLEDGED', isLate: true });
+    const { counts } = (await open('prof@joineazy.edu', A.schema)).body;
+    expect(counts).toEqual({ SUBMITTED: 2, ACKNOWLEDGED: 1, PENDING: 0, OVERDUE: 0 });
+  });
+
+  it('gives no credit to a student who joins after the group submitted', async () => {
+    await api().post(`/api/groups/${G.alpha}/members`).set(await as('aarav@joineazy.edu')).send({ identifier: 'ST-106' });
+    const course = (await api().get(`/api/courses/${C.fullStack}`).set(await as('ananya@joineazy.edu'))).body;
+    const status = Object.fromEntries(course.assignments.map((a) => [a.id, a.submission.status]));
+    expect(status).toMatchObject({ [A.schema]: 'NOT_ASSIGNED', [A.restApi]: 'NOT_ASSIGNED', [A.reactUi]: 'PENDING' });
+    expect(course.totals).toMatchObject({ assigned: 3, submitted: 0 });
+
+    const overview = (await api().get(`/api/courses/${C.fullStack}`).set(await prof())).body;
+    const row = (id) => overview.studentMatrix.find((s) => s.userId === id);
+    expect(row(U.ananya)).toMatchObject({ targeted: 3, submitted: 0 });
+    expect(row(U.aarav)).toMatchObject({ targeted: 5, submitted: 2 });
   });
 
   it('is student-only', async () => {

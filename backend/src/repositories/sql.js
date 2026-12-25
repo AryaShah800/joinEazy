@@ -22,12 +22,13 @@ export const TARGET_SUBMISSION_JOIN = `
 
 export const statusSql = (s, a) => `CASE
     WHEN ${s}.status = 'SUBMITTED' THEN 'SUBMITTED'
-    WHEN ${a}.due_date < now() THEN 'OVERDUE'
     WHEN ${s}.status = 'ACKNOWLEDGED' THEN 'ACKNOWLEDGED'
+    WHEN ${a}.due_date < now() THEN 'OVERDUE'
     ELSE 'PENDING'
   END`;
 
-export const isLateSql = (s, a) => `COALESCE(${s}.confirmed_at > ${a}.due_date, false)`;
+// Started work is late from the deadline until it is confirmed, and stays late if confirmed after it.
+export const isLateSql = (s, a) => `(${s}.id IS NOT NULL AND COALESCE(${s}.confirmed_at, now()) > ${a}.due_date)`;
 
 export const personSql = (u) =>
   `CASE WHEN ${u}.id IS NULL THEN NULL

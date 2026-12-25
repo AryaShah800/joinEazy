@@ -251,6 +251,7 @@ per-field `details`.
 | POST | `/auth/register` | public | Create a **student** `{ fullName, email, studentCode, password }` → `{ token, user, redirectTo }` |
 | POST | `/auth/login` | public | `{ email, password }` → `{ token, user, redirectTo }` |
 | POST | `/auth/google` | public | Optional Google sign-in for students (only when a client ID is configured) |
+| POST | `/auth/logout` | any | `204`; the token stops working right away |
 | GET | `/auth/me` | any | Current user |
 | GET | `/courses` | any | Student: `{ courses, available }` with progress. Professor: `{ courses, studentCount }` with submission status |
 | POST | `/courses` | professor | `{ code, title, description? }` |
@@ -267,8 +268,9 @@ per-field `details`.
 | POST | `/assignments/:id/submission/acknowledge` | student | Step 1. Group work: leader only, otherwise `403` |
 | POST | `/assignments/:id/submission/confirm` | student | Step 2 `{ notes? }`. `409` without step 1 |
 
-Status values: `SUBMITTED`, `ACKNOWLEDGED` (step 1 done), `PENDING`, `OVERDUE` (past due, not submitted),
-`NO_GROUP` (student not in a group), `NOT_ASSIGNED` (matrix cell for an untargeted group).
+Status values: `SUBMITTED`, `ACKNOWLEDGED` (step 1 done), `PENDING`, `OVERDUE` (past due, not started),
+`NO_GROUP` (student not in a group), `NOT_ASSIGNED` (work for other groups, or that the
+group submitted before this student joined). `isLate` marks work confirmed, or still awaiting confirmation, after the deadline.
 
 ---
 
@@ -337,7 +339,8 @@ Vite dev server instead.
 - **JIT is off for these queries.** On freshly loaded tables Postgres overestimated the dashboard joins and spent up to five
   seconds compiling a query that reads 17 rows. Without JIT it takes about 20 ms.
 - **Security basics.** bcrypt (with a constant-time dummy hash for unknown users), passwords capped at bcrypt's
-  72-byte limit, Helmet headers, a CORS allowlist, rate-limited auth routes, request size limits, and parameterized
+  72-byte limit, Helmet headers, a CORS allowlist, rate-limited auth routes, a stop after 10 wrong passwords
+  per account and address, sign-out that revokes the token, request size limits, and parameterized
   SQL everywhere.
 - **Vercel + Neon.** The SPA and the Express API are two Vercel projects. The API runs as a Vercel function using
   Neon's **pooled** connection string through `pg`, with `attachDatabasePool` so idle connections close cleanly when

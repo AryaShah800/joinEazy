@@ -1,6 +1,19 @@
 import { z } from 'zod';
 import { uuidField } from './common.js';
 
+const ONEDRIVE_HOSTS = ['1drv.ms', 'onedrive.live.com', 'onedrive.com'];
+
+function isOneDriveUrl(url) {
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'https:' && (ONEDRIVE_HOSTS.includes(hostname) || hostname.endsWith('.sharepoint.com'));
+}
+
+// Rules for new values. An edit may resend a value saved earlier, such as a deadline that has since passed.
+export const newValueErrors = ({ dueDate, onedriveUrl }) => ({
+  ...(dueDate && Date.parse(dueDate) <= Date.now() && { dueDate: ['Pick a date and time in the future.'] }),
+  ...(onedriveUrl && !isOneDriveUrl(onedriveUrl) && { onedriveUrl: ['Use a OneDrive or SharePoint link.'] }),
+});
+
 const fields = {
   title: z.string().trim().min(3, 'Title must be at least 3 characters.').max(120),
   description: z.string().trim().min(1, 'Add a description.').max(2000),

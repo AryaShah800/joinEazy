@@ -1,8 +1,9 @@
 import { pool, withReadSnapshot, withTransaction } from '../config/db.js';
-import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { AppError, badRequest, conflict, notFound } from '../lib/errors.js';
 import * as assignments from '../repositories/assignmentRepository.js';
 import * as courses from '../repositories/courseRepository.js';
 import * as groups from '../repositories/groupRepository.js';
+import { newValueErrors } from '../validators/assignments.js';
 
 const NOT_FOUND = 'Assignment not found.';
 
@@ -51,7 +52,13 @@ async function assertCourseGroups(db, courseId, groupIds) {
   }
 }
 
-export function create(user, data) {
+function assertNewValues(values) {
+  const details = newValueErrors(values);
+  if (Object.keys(details).length) throw new AppError(400, 'VALIDATION_ERROR', 'Some fields are invalid.', details);
+}
+
+export async function create(user, data) {
+  assertNewValues(data);
   return withTransaction(async (db) => {
     const course = await courses.findById(db, data.courseId);
     if (course?.professor.id !== user.id) throw notFound('Course not found.');
@@ -68,6 +75,10 @@ export function update(user, id, input) {
     if (!(await assignments.lockById(db, id))) throw notFound(NOT_FOUND);
     const { assignment } = await requireOwn(db, user, id);
     const changes = { ...input };
+    assertNewValues({
+      dueDate: Date.parse(changes.dueDate) === assignment.dueDate.getTime() ? undefined : changes.dueDate,
+      onedriveUrl: changes.onedriveUrl === assignment.onedriveUrl ? undefined : changes.onedriveUrl,
+    });
     const type = changes.submissionType ?? assignment.submissionType;
 
     if (type !== assignment.submissionType && (await assignments.hasSubmissions(db, id))) {
