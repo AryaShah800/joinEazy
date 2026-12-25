@@ -1,10 +1,10 @@
 # Joineazy — Courses, Groups & Assignments
 
 A role-based full-stack app for course work. **Students** see their courses as cards, open the assignments in each one,
-and sign off their work: individually, or through their group's leader. **Professors** see the courses they teach, how
+and submit their work: individually, or through their group's leader. **Professors** see the courses they teach, how
 many students each has, and who has submitted.
 
-![A group leader signs off an assignment in two steps](docs/screenshots/leader-sign-off.gif)
+![A group leader acknowledges the upload, then confirms the submission for the whole group](docs/screenshots/leader-sign-off.gif)
 
 > Built as a task submission for Joineazy (Task 2); not an official Joineazy product.
 
@@ -16,7 +16,7 @@ many students each has, and who has submitted.
 
 ### Demo accounts
 
-The login screen has **Demo student** and **Demo professor** buttons that sign in with one click.
+The landing page and the login page have **Demo student** and **Demo professor** buttons that sign in with one click.
 
 | Role | Email | Password |
 |---|---|---|
@@ -26,19 +26,23 @@ The login screen has **Demo student** and **Demo professor** buttons that sign i
 | Student: leads Aarav's group in CS340 | `diya@joineazy.edu` | `Student@1234` |
 | Other students | `kabir@`, `meera@`, `rohan@`, `ananya@joineazy.edu` | `Student@1234` |
 
-**To see leader-only sign-off:** sign in as Aarav and open *Query Optimization Lab* in CS340. He can only watch. Sign in
-as Diya in another window and confirm it, and Aarav's page updates by itself.
+**To see the leader rule:** sign in as Aarav and open *Query Optimization Lab* in CS340. Aarav is a member there, so the
+page has no confirm button. Sign in as Diya in another browser and confirm it, and Aarav's page updates by itself.
 
 ---
 
 ## Features
 
+**Landing page**
+- Says what Joineazy does, shows the three submission steps and a real screen for each role, and opens either demo account
+  in one click. Signed-in users go straight to their dashboard.
+
 **Students**
 - A dashboard of enrolled courses. Each card shows progress, your group and the next deadline. Other courses can be
   joined from the same page.
 - A course page with its assignments split into *To do* and *Submitted*, and a tab for your group in that course.
-- An assignment page with the title, description, deadline, **Individual** or **Group** badge, a progress bar and both
-  sign-off steps.
+- An assignment page with the title, description, deadline, **Individual** or **Group** label, a progress bar and both
+  submission steps. The OneDrive folder opens from step 1.
 - **Individual work:** each student acknowledges the upload, then confirms. **Group work:** only the group's leader can,
   and the result shows for every member. Late submissions are allowed and marked **Late**.
 
@@ -48,11 +52,17 @@ as Diya in another window and confirm it, and Aarav's page updates by itself.
 - Create, edit and delete assignments, for everyone or for chosen groups.
 - Filter an assignment's submissions by status: overdue, awaiting confirmation, pending or submitted.
 
+| Landing page | Login |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Login page](docs/screenshots/login.png) |
+
 | Student | Professor |
 |---|---|
 | ![Student dashboard](docs/screenshots/student-dashboard.png) | ![Professor dashboard](docs/screenshots/professor-dashboard.png) |
 | ![Student course page](docs/screenshots/student-course.png) | ![Professor course page](docs/screenshots/professor-course.png) |
 | ![Assignment page as a group member](docs/screenshots/student-assignment-member.png) | ![Submissions filtered by status](docs/screenshots/professor-assignment.png) |
+
+![Tracking table: every group and every assignment in one view](docs/screenshots/professor-tracking.png)
 
 <p>
   <img src="docs/screenshots/mobile-student.png" width="24%" alt="Student dashboard on a phone">
@@ -66,12 +76,15 @@ as Diya in another window and confirm it, and Aarav's page updates by itself.
 
 | Choice | Why |
 |---|---|
+| **A landing page before the login**, with the demo buttons in the first screen. | A new visitor learns what the app does and can try either role without typing anything. |
+| **Login and register are one short form each**, with nothing beside them. | There is one thing to do on the page, and both fit on a phone or a small laptop. |
 | **Courses first, then assignments.** The sidebar lists your courses on every page. | Students think in courses, not in one long list. Any course is one click away. |
 | **One colour per status, everywhere:** green submitted, indigo awaiting confirmation, amber pending, red overdue. | You learn it once and can read any card, chart or table. An icon and a label always go with it, so colour is never the only signal. |
-| **Segmented progress bars**, one block per assignment. | "2 of 5" is easier to act on than 40%, and you can see which kind of work is left. |
-| **Two deliberate steps** to submit, with a summary before the last one. | The files live in OneDrive, so the app can't check them. The pause catches a sign-off made too early. |
-| **Members see who can sign off**, not a disabled button. | A greyed-out button doesn't say what to do. "Only Diya Sharma can sign off" does. |
-| **Animation only where something changed:** the bar fills, the checkmark draws, cards ease in. | It confirms the action without slowing anyone down. All of it is off when the device asks for reduced motion. |
+| **Segmented progress on the course page**, one block per assignment. | "2 of 5" is easier to act on than 40%, and you can see which kind of work is left. |
+| **Two deliberate steps** to submit, *Acknowledge upload* then *Confirm submission*, with a summary before the second. | The files live in OneDrive, so the app can't check them. The pause catches a submission made too early. |
+| **The brief comes first, and the OneDrive link sits in step 1.** | It matches the real order: read the task, upload the files, then acknowledge. |
+| **The leader rule is written on the page**, not hidden behind a disabled button. | A greyed-out button doesn't say what to do. "Only Diya Sharma, the group leader, can do this" does. |
+| **Animation only where something changed:** the bars fill and the checkmark draws. | It confirms the action without slowing anyone down. All of it is off when the device asks for reduced motion. |
 | **Skeletons, useful empty states and errors beside the field.** | The page doesn't jump while loading, and every dead end offers the next step. |
 | **The professor's course page starts with "Needs attention".** | The useful question is who to follow up with, not only the percentage. |
 | **Built for phones too:** drawer menu, single column, tables that scroll with a fixed first column. | Students often check deadlines on a phone. |
@@ -106,7 +119,7 @@ routes → middleware (authenticate, requireRole, validate[Zod]) → controllers
 authorization) → repositories (parameterized SQL) → pg Pool
 ```
 
-### Signing off work
+### Submitting work
 
 The API owns the rules. The client never sends a group; the API finds the student's group in that course and checks that
 they lead it.
@@ -119,7 +132,7 @@ sequenceDiagram
   participant DB as PostgreSQL
 
   M->>API: POST /assignments/:id/submission/acknowledge
-  API-->>M: 403 Only the group leader can sign off
+  API-->>M: 403 Only your group leader can confirm this submission
   L->>API: POST /assignments/:id/submission/acknowledge
   API->>DB: lock assignment + group, check leader and targeting
   API->>DB: upsert submission, status = ACKNOWLEDGED
@@ -134,8 +147,8 @@ sequenceDiagram
 
 ```
 src/
-  pages/        One file per route: auth/, student/, professor/
-  features/     Feature parts with their queries: student/ (GroupPanel, SubmitDialog…), professor/ (charts, TrackingPanel…)
+  pages/        One file per route: LandingPage, auth/, student/, professor/
+  features/     Feature parts with their queries: student/ (GroupPanel, SignOffSteps, SubmitDialog…), professor/ (charts, TrackingPanel…)
   components/   Shared: layout/AppShell, status (badges, progress, checkmark), PageState, ui/ (button, dialog, field…)
   auth/         Session provider, route guards, redirect after sign-in
   lib/          API client, types, formatting
@@ -313,8 +326,8 @@ The API validates its environment at startup and exits with a readable message i
 ### Tests
 
 ```bash
-cd backend && npm test        # 96 Vitest + supertest tests against a real Postgres (joineazy_test_1…4)
-cd frontend && npm run test:e2e   # 40 Playwright tests (20 at 1440×900, 20 at 390×844) against the Docker stack
+cd backend && npm test        # 109 Vitest + supertest tests against a real Postgres (joineazy_test_1…4)
+cd frontend && npm run test:e2e   # 74 Playwright tests (37 at 1440×900, 37 at 390×844) against the Docker stack
 ```
 
 The e2e suite reseeds the database before every test and fails any test whose page logs a console error, except a
@@ -327,7 +340,7 @@ Vite dev server instead.
 
 - **One group per student per course, enforced in the schema.** The API can always tell which group a student is in, so it
   never trusts a group ID from the client.
-- **Leader-only sign-off is enforced by the API, not the UI.** A member calling the endpoint directly gets `403`. If
+- **The leader rule is enforced by the API, not only the UI.** A member calling the endpoint directly gets `403`. If
   leadership changes between the steps, the new leader starts again at step 1.
 - **Professors only reach their own courses.** Another professor's course returns `404`, so its existence isn't revealed.
 - **Authorization lives in the service layer.** Route middleware checks the role; services check ownership (does
