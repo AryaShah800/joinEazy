@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import type { Course } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +35,7 @@ export function CourseCard({ course, to, showProfessor = false, children }: { co
 }
 
 export function CourseHeader({ course, description, actions }: { course: Course; description: string; actions?: ReactNode }) {
+  usePageTitle(`${course.code} ${course.title}`)
   return (
     <header className="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">

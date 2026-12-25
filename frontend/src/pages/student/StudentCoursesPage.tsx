@@ -32,6 +32,7 @@ export function StudentCoursesPage() {
     <>
       <PageHeader
         title={`Hi, ${user.fullName.split(' ')[0]}`}
+        tabTitle="My courses"
         showDate
         description={
           data?.courses.length
@@ -88,7 +89,7 @@ function UpNext({ item }: { item: Deadline }) {
       <div>
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="up-next" className="font-medium text-slate-200">Up next</h2>
-          <StatusBadge status={item.status} />
+          <StatusBadge status={item.status} isLate={item.isLate} />
         </div>
         <h3 id="next-title" className="mt-3 text-[28px] leading-tight font-bold sm:text-4xl xl:text-[40px]">{item.title}</h3>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-200">

@@ -35,7 +35,7 @@ test('professor creates group work, edits it, and tracking follows', async ({ pa
   await dialog.getByLabel('Title').fill('Deployment Write-up')
   await dialog.getByLabel('Description').fill('Explain how and where your app is deployed.')
   await dialog.getByLabel('OneDrive link').fill('https://1drv.ms/f/s!deploy')
-  await dialog.getByLabel('Due date').fill('2027-01-30T18:00')
+  await dialog.getByLabel('Due date').fill('2090-01-30T18:00')
   await dialog.getByLabel('Specific groups').check()
   await dialog.getByRole('button', { name: 'Publish assignment' }).click()
   await expect(dialog.getByText('Select at least one group.')).toBeVisible()
@@ -102,4 +102,46 @@ test('professor creates a course', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Create course' }).click()
   await expect(page.getByRole('heading', { name: 'Distributed Systems' })).toBeVisible()
   await expect(page.getByText('No assignments yet')).toBeVisible()
+})
+
+test('the assignment form refuses past dates and other links, but still edits overdue work', async ({ page }) => {
+  await openCourse(page, 'CS301', 'Assignments')
+  await page.getByRole('button', { name: 'New assignment' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Title')).toBeFocused()
+  await dialog.getByLabel('Title').fill('Bad dates')
+  await dialog.getByLabel('Description').fill('x')
+  await dialog.getByLabel('OneDrive link').fill('https://example.com/1drv.ms')
+  await dialog.getByLabel('Due date').fill('2020-01-01T10:00')
+  await dialog.getByRole('button', { name: 'Publish assignment' }).click()
+  await expect(dialog.getByText('Pick a date and time in the future.')).toBeVisible()
+  await expect(dialog.getByText('Enter a OneDrive or SharePoint link that starts with https://')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'New assignment' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Edit Relational Schema Design' }).click()
+  await dialog.getByLabel('Title').fill('Relational Schema Design v2')
+  await dialog.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('link', { name: 'Relational Schema Design v2' })).toBeVisible()
+})
+
+test('long titles in the tracking table show whole lines, and late work waits for confirmation', async ({ page, request }) => {
+  const token = async (email: string, password: string) => {
+    const res = await request.post('/api/auth/login', { data: { email, password } })
+    return { Authorization: `Bearer ${(await res.json()).token}` }
+  }
+  const prof = await token('prof@joineazy.edu', 'Prof@1234')
+  const { courses } = await (await request.get('/api/courses', { headers: prof })).json()
+  const course = await (await request.get(`/api/courses/${courses[0].id}`, { headers: prof })).json()
+  const overdue = course.assignments.find((a: { title: string }) => a.title === 'Relational Schema Design')
+  const title = 'A very long assignment title that needs four or more lines in a narrow table column heading'
+  await request.patch(`/api/assignments/${overdue.id}`, { headers: prof, data: { title } })
+  const rohan = await token('rohan@joineazy.edu', 'Student@1234')
+  expect((await request.post(`/api/assignments/${overdue.id}/submission/acknowledge`, { headers: rohan })).status()).toBe(200)
+
+  await openCourse(page, 'CS301', 'Tracking')
+  const heading = page.getByRole('columnheader').getByText(title)
+  const lines = await heading.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))
+  expect(lines).toBeCloseTo(2, 1)
+  await expect(page.getByRole('row', { name: /Data Forge/ })).toContainText('Awaiting late')
 })

@@ -65,7 +65,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign in to Joineazy" subtitle="Use your university email or try a demo account.">
+    <AuthLayout title="Sign in to Joineazy" subtitle="Use your email or try a demo account.">
       {slow && (
         <div role="status" className="mb-5 flex gap-3 border-b border-line pb-4 text-muted">
           <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />

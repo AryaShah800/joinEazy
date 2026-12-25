@@ -51,7 +51,7 @@ export function RequireRole({ role }: { role: Role }) {
   const location = useLocation()
   if (status === 'loading') return <FullPageSkeleton />
   if (status === 'unavailable') return <ServerUnavailable />
-  if (!user) return <Navigate to="/login" replace state={loggedOut ? null : { from: location.pathname }} />
+  if (!user) return <Navigate to="/login" replace state={loggedOut ? null : { from: location.pathname + location.search + location.hash }} />
   if (user.role !== role) return <Navigate to={homePathFor(user)} replace />
   return <Outlet />
 }

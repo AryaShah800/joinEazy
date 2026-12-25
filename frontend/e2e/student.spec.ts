@@ -107,7 +107,7 @@ test('a new student starts clean, enrols, forms a group and can then submit', as
   await expect(page.getByText('Enter your full name.')).toBeVisible()
   const stamp = Date.now().toString().slice(-6)
   await page.getByLabel('Full name').fill('Test Student')
-  await page.getByLabel('University email').fill(`t${stamp}@joineazy.edu`)
+  await page.getByLabel('Email').fill(`t${stamp}@joineazy.edu`)
   await page.getByLabel('Student ID').fill(`st-${stamp}`)
   await page.getByLabel('Password').fill('Secure@123')
   await page.getByRole('button', { name: 'Create account' }).click()
@@ -124,4 +124,54 @@ test('a new student starts clean, enrols, forms a group and can then submit', as
   await page.getByRole('tab', { name: /Assignments/ }).click()
   await page.getByRole('link', { name: /Query Optimization Lab/ }).click()
   await expect(page.getByRole('button', { name: 'Acknowledge upload' })).toBeVisible()
+})
+
+test('double-clicking a sign-off button doesn’t carry into the dialog', async ({ page }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'CS301')
+  await page.getByRole('link', { name: /React Dashboard UI/ }).click()
+  const opener = page.getByRole('button', { name: 'Acknowledge upload' })
+  const checkbox = page.getByRole('dialog').getByRole('checkbox')
+
+  // Find where the checkbox appears, then double-click exactly there by moving the button under it.
+  await opener.click()
+  const target = (await checkbox.boundingBox())!
+  await page.keyboard.press('Escape')
+  await opener.evaluate((el, { x, y }) => Object.assign(el.style, { position: 'fixed', left: `${x - 20}px`, top: `${y - 10}px`, zIndex: 40 }), target)
+  await page.mouse.dblclick(target.x + 5, target.y + 5)
+  await expect(checkbox).toBeVisible()
+  await expect(checkbox).not.toBeChecked()
+  await checkbox.click()
+  await expect(checkbox).toBeChecked()
+})
+
+test('leaving a group warns about the credit it costs', async ({ page }) => {
+  await signInAsDemo(page, 'student')
+  await openCourse(page, 'CS301')
+  await page.getByRole('tab', { name: 'My group' }).click()
+  await page.getByRole('button', { name: 'Leave group' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/You’ll lose credit for 2 submitted assignments/)).toBeVisible()
+  // The safe choice has focus, and closing gives it back to the button that opened the dialog.
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Leave group' })).toBeFocused()
+})
+
+test('a student who joins later sees earlier group work without credit', async ({ page, request }) => {
+  const login = await request.post('/api/auth/login', { data: { email: 'aarav@joineazy.edu', password: 'Student@1234' } })
+  const headers = { Authorization: `Bearer ${(await login.json()).token}` }
+  const { courses } = await (await request.get('/api/courses', { headers })).json()
+  const { group } = courses.find((c: { code: string }) => c.code === 'CS301')
+  expect((await request.post(`/api/groups/${group.id}/members`, { headers, data: { identifier: 'ST-106' } })).status()).toBe(201)
+
+  await signIn(page, 'ananya@joineazy.edu')
+  await openCourse(page, 'CS301')
+  await expect(page.getByRole('heading', { name: 'Submitted before you joined (2)' })).toBeVisible()
+  await page.getByRole('link', { name: /REST API Implementation/ }).click()
+  await expect(page.getByRole('heading', { name: 'Submitted before you joined' })).toBeVisible()
+  const row = (name: string) => page.getByRole('main').getByRole('listitem').filter({ hasText: name })
+  await expect(row('Ananya Rao')).toContainText('Not assigned')
+  await expect(row('Diya Sharma')).toContainText('Submitted')
 })

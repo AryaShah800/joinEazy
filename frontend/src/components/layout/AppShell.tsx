@@ -10,6 +10,7 @@ import { Mono } from '@/components/ui/misc'
 import { useTaughtCourses } from '@/features/professor/queries'
 import { useStudentCourses } from '@/features/student/queries'
 import { useNow } from '@/hooks/useNow'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { initials } from '@/lib/format'
 import type { User } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -120,7 +121,7 @@ export function AppShell() {
         <div className="ml-auto"><RoleLabel role={user.role} /></div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
+      <main tabIndex={-1} className="mx-auto focus:outline-none w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
         <Outlet />
       </main>
     </div>
@@ -142,12 +143,16 @@ export function PageHeader({
   description,
   actions,
   showDate,
+  tabTitle = title,
 }: {
   title: string
+  /** Browser tab title, when the heading isn't a good one. */
+  tabTitle?: string
   description?: string
   actions?: ReactNode
   showDate?: boolean
 }) {
+  usePageTitle(tabTitle)
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>

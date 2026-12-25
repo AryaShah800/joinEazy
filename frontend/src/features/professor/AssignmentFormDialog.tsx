@@ -29,12 +29,21 @@ export function AssignmentFormDialog({ courseId, open, onOpenChange, assignment,
 
 type Errors = Partial<Record<keyof AssignmentInput | 'form', string>>
 
-function validate(values: Omit<AssignmentInput, 'dueDate'> & { dueLocal: string }): Errors {
+function isOneDriveLink(value: string) {
+  const url = URL.canParse(value) ? new URL(value) : null
+  return url?.protocol === 'https:' && (['1drv.ms', 'onedrive.live.com', 'onedrive.com'].includes(url.hostname) || url.hostname.endsWith('.sharepoint.com'))
+}
+
+type FormValues = Omit<AssignmentInput, 'dueDate' | 'onedriveUrl'> & { dueLocal: string; onedriveUrl: string }
+
+/** `saved` holds the values already on the assignment, which stay valid even once the deadline has passed. */
+function validate(values: FormValues, saved: { dueLocal?: string; onedriveUrl?: string }): Errors {
   const errors: Errors = {}
   if (values.title.trim().length < 3) errors.title = 'Title must be at least 3 characters.'
   if (!values.description.trim()) errors.description = 'Add a description.'
-  if (!/^https:\/\/\S+\.\S+/.test(values.onedriveUrl.trim())) errors.onedriveUrl = 'Enter a link that starts with https://'
+  if (values.onedriveUrl !== saved.onedriveUrl && !isOneDriveLink(values.onedriveUrl)) errors.onedriveUrl = 'Enter a OneDrive or SharePoint link that starts with https://'
   if (!values.dueLocal) errors.dueDate = 'Pick a due date and time.'
+  else if (values.dueLocal !== saved.dueLocal && Date.parse(values.dueLocal) <= Date.now()) errors.dueDate = 'Pick a date and time in the future.'
   if (values.targetType === 'SPECIFIC_GROUPS' && !values.groupIds?.length) errors.groupIds = 'Select at least one group.'
   return errors
 }
@@ -57,14 +66,16 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    const found = validate({ title, description, onedriveUrl, dueLocal, submissionType, targetType, groupIds })
+    const saved = assignment ? { dueLocal: toLocalInputValue(assignment.dueDate), onedriveUrl: assignment.onedriveUrl } : {}
+    const link = onedriveUrl.trim()
+    const found = validate({ title, description, onedriveUrl: link, dueLocal, submissionType, targetType, groupIds }, saved)
     if (Object.keys(found).length) return setErrors(found)
 
     const input: AssignmentInput = {
       title: title.trim(),
       description: description.trim(),
-      onedriveUrl: onedriveUrl.trim(),
-      dueDate: fromLocalInputValue(dueLocal),
+      ...(link !== saved.onedriveUrl && { onedriveUrl: link }),
+      ...(dueLocal !== saved.dueLocal && { dueDate: fromLocalInputValue(dueLocal) }),
       submissionType,
       targetType,
       ...(targetType === 'SPECIFIC_GROUPS' && { groupIds }),

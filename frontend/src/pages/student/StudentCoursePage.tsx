@@ -40,7 +40,11 @@ export function StudentCoursePage() {
           <TabsTrigger value="group">{group ? 'My group' : 'Set up a group'}</TabsTrigger>
         </TabsList>
         <TabsContent value="assignments"><Assignments data={data} /></TabsContent>
-        <TabsContent value="group"><GroupPanel courseId={course.id} group={group} /></TabsContent>
+        <TabsContent value="group"><GroupPanel
+            courseId={course.id}
+            group={group}
+            submittedCount={data.assignments.filter((a) => a.submissionType === 'GROUP' && a.submission.status === 'SUBMITTED').length}
+          /></TabsContent>
       </Tabs>
     </>
   )
@@ -56,8 +60,9 @@ function Assignments({ data: { course, group, totals, assignments } }: { data: S
       </Panel>
     )
   }
-  const open = assignments.filter((a) => a.submission.status !== 'SUBMITTED')
+  const open = assignments.filter((a) => !['SUBMITTED', 'NOT_ASSIGNED'].includes(a.submission.status))
   const done = assignments.filter((a) => a.submission.status === 'SUBMITTED')
+  const beforeJoining = assignments.filter((a) => a.submission.status === 'NOT_ASSIGNED')
   const needsGroup = assignments.some((a) => a.submission.status === 'NO_GROUP')
 
   const activity: ActivityEntry[] = assignments.flatMap(({ id, title, submission: s }) => [
@@ -80,6 +85,7 @@ function Assignments({ data: { course, group, totals, assignments } }: { data: S
         )}
         <AssignmentList title="To do" items={open} empty="Everything in this course is submitted." />
         {done.length > 0 && <AssignmentList title="Submitted" items={done} />}
+        {beforeJoining.length > 0 && <AssignmentList title="Submitted before you joined" items={beforeJoining} />}
       </div>
       <aside className="space-y-8">
         <Panel className="p-5">
@@ -89,8 +95,8 @@ function Assignments({ data: { course, group, totals, assignments } }: { data: S
             <span className="text-muted">submitted</span>
             <span className="ml-auto tabular-nums">{totals.percent}%</span>
           </div>
-          <SegmentedProgress className="my-4 h-3.5" segments={assignments.map((a) => ({ key: a.id, label: a.title, status: a.submission.status }))} />
-          <StatusLegend statuses={[...new Set(assignments.map((a) => a.submission.status))]} />
+          <SegmentedProgress className="my-4 h-3.5" segments={[...open, ...done].map((a) => ({ key: a.id, label: a.title, status: a.submission.status }))} />
+          <StatusLegend statuses={[...new Set([...open, ...done].map((a) => a.submission.status))]} />
         </Panel>
         <Activity title={group ? 'You and your group' : 'Your activity'} entries={activity} />
       </aside>

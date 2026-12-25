@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Logo } from '@/components/Logo'
 import { Mono } from '@/components/ui/misc'
 import { SegmentedProgress, StatusBadge } from '@/components/status'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 const SAMPLE = [
   { key: 'a', status: 'SUBMITTED', label: 'Relational Schema Design' },
@@ -11,6 +12,7 @@ const SAMPLE = [
 ] as const
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  usePageTitle(title)
   return (
     <main className="grid min-h-dvh bg-white lg:grid-cols-[48%_52%]">
       <div className="flex min-w-0 flex-col">

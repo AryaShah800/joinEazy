@@ -19,7 +19,7 @@ function validate(input: RegisterInput): Errors {
   if (input.fullName.trim().length < 2) errors.fullName = 'Enter your full name.'
   if (!/^\S+@\S+\.\S+$/.test(input.email.trim())) errors.email = 'Enter a valid email address.'
   if (!/^[A-Za-z0-9-]{3,20}$/.test(input.studentCode.trim())) errors.studentCode = 'Use 3–20 letters, digits or dashes, like ST-201.'
-  if (input.password.length < 8) errors.password = 'Password must be at least 8 characters.'
+  if (input.password.trim().length < 8) errors.password = 'Password must be at least 8 characters, not counting spaces at the ends.'
   return errors
 }
 
@@ -70,9 +70,9 @@ export function RegisterPage() {
       <GoogleAuth text="signup_with">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Full name" error={errors.fullName}>
-          {(props) => <Input {...props} autoComplete="name" value={input.fullName} onChange={set('fullName')} />}
+          {(props) => <Input {...props} autoComplete="name" maxLength={80} value={input.fullName} onChange={set('fullName')} />}
         </Field>
-        <Field label="University email" error={errors.email}>
+        <Field label="Email" error={errors.email}>
           {(props) => (
             <Input
               {...props}

@@ -36,8 +36,9 @@ export const useCourseGroups = (courseId: string, enabled: boolean) =>
 export interface AssignmentInput {
   title: string
   description: string
-  onedriveUrl: string
-  dueDate: string
+  /** Left out when an edit doesn't change them. */
+  onedriveUrl?: string
+  dueDate?: string
   submissionType: SubmissionType
   targetType: TargetType
   groupIds?: string[]

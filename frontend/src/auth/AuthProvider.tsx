@@ -34,6 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOut])
 
   const logout = useCallback(() => {
+    // Leaving never waits for the server; keepalive lets the request finish if the tab closes.
+    if (tokenStore.get()) apiFetch('/auth/logout', { method: 'POST', keepalive: true }).catch(() => {})
     setLoggedOut(true)
     signOut()
   }, [signOut])

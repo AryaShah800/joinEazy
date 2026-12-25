@@ -7,10 +7,16 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
 })
 
 const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+const shortDateWithYear = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
-export const formatShortDate = (iso: string) => shortDate.format(new Date(iso))
+
+/** Leaves the year out only when it is the current one. */
+export function formatShortDate(iso: string) {
+  const date = new Date(iso)
+  return (date.getFullYear() === new Date().getFullYear() ? shortDate : shortDateWithYear).format(date)
+}
 
 export function formatRelative(iso: string, now = Date.now()) {
   const diffMs = new Date(iso).getTime() - now

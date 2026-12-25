@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Today } from './layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Panel } from '@/components/ui/misc'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { ApiError } from '@/lib/api'
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
@@ -21,11 +22,13 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 /** Separates "this isn't yours or is gone" (retrying won't help) from a failed request (it might). */
 export function LoadError({ error, what, home, onRetry }: { error: unknown; what: string; home: string; onRetry: () => void }) {
   const unavailable = error instanceof ApiError && [400, 403, 404].includes(error.status)
+  const title = unavailable ? `This ${what} isn’t available` : `The ${what} didn’t load`
+  usePageTitle(title)
   return (
     <Panel>
       <EmptyState
         icon={<CircleAlert />}
-        title={unavailable ? `This ${what} isn’t available` : `The ${what} didn’t load`}
+        title={title}
         action={
           unavailable ? (
             <Button asChild>

@@ -136,11 +136,11 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
 
       <DialogFooter>
         {step === 1 ? (
-          <Button onClick={continueToStepTwo} disabled={!uploaded} loading={acknowledge.isPending}>
+          <Button key="continue" onClick={continueToStepTwo} disabled={!uploaded} loading={acknowledge.isPending}>
             Continue
           </Button>
         ) : (
-          <Button onClick={confirmFinal} loading={confirm.isPending}>
+          <Button key="submit" onClick={confirmFinal} loading={confirm.isPending}>
             Submit
           </Button>
         )}

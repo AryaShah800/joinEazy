@@ -29,7 +29,7 @@ export function Attention({ overview }: { overview: CourseOverview }) {
               <p className="font-semibold">{row.ownerName}</p>
               <p className="mt-0.5 text-xs text-muted">{assignment.title} · Due {formatRelative(assignment.dueDate)}</p>
             </div>
-            <StatusBadge status={row.status} />
+            <StatusBadge status={row.status} isLate={row.isLate} />
           </Link>
         ))}
         {!issues.length && !ungrouped.length && <p className="pt-3 text-muted">Everyone has a group. No overdue work or unfinished confirmations.</p>}

@@ -32,12 +32,13 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
-export async function apiFetch<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+export async function apiFetch<T>(path: string, options: { method?: Method; body?: unknown; keepalive?: boolean } = {}): Promise<T> {
   const token = tokenStore.get()
   let response: Response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method: options.method ?? 'GET',
+      keepalive: options.keepalive,
       headers: {
         ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
@@ -53,7 +54,8 @@ export async function apiFetch<T>(path: string, options: { method?: Method; body
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
     const error = payload?.error
-    if (response.status === 401 && token) onUnauthorized?.()
+    // A late answer to a session that has already ended must not sign out the next one.
+    if (response.status === 401 && token && token === tokenStore.get()) onUnauthorized?.()
     // A 5xx without our error body comes from a proxy (Vite, nginx, Vercel) when the API itself is down.
     const fallback =
       response.status >= 500 ? 'The server is unavailable right now. Please try again in a moment.' : `Request failed (${response.status}).`

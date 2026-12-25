@@ -61,6 +61,8 @@ export async function signIn(page: Page, email: string, password = 'Student@1234
 }
 
 export async function signOut(page: Page) {
+  // The address changes before the page draws, and isVisible doesn't wait.
+  await page.getByRole('main').getByRole('heading', { level: 1 }).waitFor()
   const menu = page.getByRole('button', { name: 'Open navigation' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('button', { name: 'Sign out' }).click()

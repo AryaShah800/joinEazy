@@ -13,8 +13,15 @@ import type { Group, GroupMember } from '@/lib/types'
 
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
 
-export function GroupPanel({ courseId, group }: { courseId: string; group: Group | null }) {
-  return group ? <GroupDetails group={group} /> : <CreateGroup courseId={courseId} />
+interface GroupPanelProps {
+  courseId: string
+  group: Group | null
+  /** Group assignments this student has credit for through the group. */
+  submittedCount: number
+}
+
+export function GroupPanel({ courseId, group, submittedCount }: GroupPanelProps) {
+  return group ? <GroupDetails group={group} submittedCount={submittedCount} /> : <CreateGroup courseId={courseId} />
 }
 
 function CreateGroup({ courseId }: { courseId: string }) {
@@ -68,7 +75,7 @@ function CreateGroup({ courseId }: { courseId: string }) {
   )
 }
 
-function GroupDetails({ group }: { group: Group }) {
+function GroupDetails({ group, submittedCount }: { group: Group; submittedCount: number }) {
   const user = useCurrentUser()
   const me = group.members.find((m) => m.userId === user.id)
   const isLeader = me?.memberRole === 'LEADER'
@@ -147,11 +154,19 @@ function GroupDetails({ group }: { group: Group }) {
         onOpenChange={(open) => !open && setPendingRemoval(null)}
         title={leaving ? `Leave ${group.name}?` : `Remove ${pendingRemoval?.fullName}?`}
         description={
-          leaving
-            ? isLeader && group.members.length > 1
-              ? 'Leadership passes to the member who joined earliest. Your group keeps its submissions.'
-              : 'You’ll need to join or create another group before you can submit group work here.'
-            : 'They’ll no longer see this group’s submissions. Submissions already confirmed stay with the group.'
+          leaving ? (
+            <div className="space-y-3">
+              {submittedCount > 0 && (
+                <p className="font-medium text-ink">
+                  You’ll lose credit for {submittedCount} submitted {submittedCount === 1 ? 'assignment' : 'assignments'}. That work stays with {group.name}, and rejoining later doesn’t bring your credit back.
+                </p>
+              )}
+              {isLeader && group.members.length > 1 && <p>Leadership passes to the member who joined earliest.</p>}
+              <p>You’ll need to join or create another group before you can submit group work here.</p>
+            </div>
+          ) : (
+            'They’ll lose credit for work this group has submitted, and adding them again doesn’t bring it back. The submissions stay with the group.'
+          )
         }
         confirmLabel={leaving ? 'Leave group' : 'Remove member'}
         destructive
@@ -183,7 +198,7 @@ function AddMemberForm({ groupId }: { groupId: string }) {
   return (
     <Panel className="h-fit p-5">
       <h2 className="section-heading">Add a member</h2>
-      <p className="mt-1 text-sm text-muted">Any member can add classmates enrolled in this course who aren’t in a group yet.</p>
+      <p className="mt-1 text-sm text-muted">Any member can add classmates enrolled in this course who aren’t in a group yet. Work you’ve already submitted won’t count for them.</p>
       <form onSubmit={onSubmit} className="mt-4 space-y-3" noValidate>
         <Field label="Email or student ID" error={error}>
           {(props) => (

@@ -41,5 +41,6 @@ export const homePathFor = (user: User) => (user.role === 'ADMIN' ? '/professor'
 /** Returns to the page a signed-out visitor asked for, as long as it belongs to their role. */
 export function pathAfterSignIn(home: string, state: unknown) {
   const from = (state as { from?: string } | null)?.from
-  return from === home || from?.startsWith(`${home}/`) ? from : home
+  const path = from?.split(/[?#]/)[0]
+  return from && (path === home || path?.startsWith(`${home}/`)) ? from : home
 }

@@ -41,6 +41,7 @@ function StatusCell({ cell, title }: { cell: MatrixCell; title: string }) {
       ) : (
         <span className="text-xs text-muted" aria-hidden>
           {cell.status === 'ACKNOWLEDGED' ? 'Awaiting' : label}
+          {cell.isLate && <span className="text-amber-800"> late</span>}
         </span>
       )}
     </span>
@@ -67,8 +68,8 @@ function Matrix({
             </th>
             {assignments.map((a) => (
               <th key={a.id} scope="col" className="min-w-32 border-b border-line bg-page px-3 py-3 text-center align-bottom font-medium">
-                <Link to={`/professor/assignments/${a.id}`} className="line-clamp-2 min-h-10 text-slate-700 hover:underline">
-                  {a.title}
+                <Link to={`/professor/assignments/${a.id}`} title={a.title} className="flex min-h-10 items-end justify-center text-slate-700 hover:underline">
+                  <span className="line-clamp-2 max-w-48 break-words">{a.title}</span>
                 </Link>
                 <span className="mt-0.5 block font-normal">due {formatShortDate(a.dueDate)}</span>
               </th>

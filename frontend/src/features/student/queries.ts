@@ -24,7 +24,7 @@ export const useStudentAssignment = (id: string) =>
     // Members wait on their leader, so their page picks up the sign-off by itself.
     refetchInterval: ({ state }) => {
       const submission = state.data?.assignment.submission
-      return submission && !submission.canSubmit && submission.status !== 'SUBMITTED' ? LIVE_REFRESH_MS : false
+      return submission && !submission.canSubmit && !['SUBMITTED', 'NOT_ASSIGNED'].includes(submission.status) ? LIVE_REFRESH_MS : false
     },
   })
 
