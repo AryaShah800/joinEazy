@@ -1,6 +1,6 @@
 ---
 name: joineazy-deliverables
-description: Use when writing Dockerfiles, docker-compose.yml, Vercel deployment configs, structuring git commits, running final Playwright QA, or writing README.md and submission artifacts for Joineazy Task 1.
+description: Use when writing Dockerfiles, docker-compose.yml, Vercel deployment configs, structuring git commits, running final Playwright QA, or writing README.md and submission artifacts for Joineazy.
 ---
 
 # Joineazy Deliverables, Docker & Documentation
@@ -41,10 +41,10 @@ description: Use when writing Dockerfiles, docker-compose.yml, Vercel deployment
 3. Database schema (Mermaid `erDiagram`, keys, unique constraints, cardinalities).
 4. API reference.
 5. Setup & run (Docker Compose and manual).
-6. Key design & deployment decisions (one-group-per-student, server-enforced two-step, service-layer RBAC/IDOR, Vercel + Neon split).
+6. Key design & deployment decisions (one group per student per course, leader-only sign-off, server-enforced two-step, service-layer RBAC/IDOR, Vercel + Neon split).
 
 ## Final gate
 - `docker compose down -v && docker compose up --build` boots clean.
 - Playwright passes both roles at desktop and mobile with zero console errors.
 - Live smoke test on the Vercel URL.
-- `AryaShah-Task1.pdf` (not committed) with GitHub, demo video and live links.
+- `AryaShah-Round2.pdf` (not committed) with GitHub, demo video and live links.

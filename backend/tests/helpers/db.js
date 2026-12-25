@@ -2,9 +2,9 @@ import { pool } from '../../src/config/db.js';
 import { migrate } from '../../src/db/migrate.js';
 import { seed } from '../../src/db/seed.js';
 
-export async function resetDatabase({ withSeed = true } = {}) {
+export async function resetDatabase({ withSeed = true, upTo } = {}) {
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-  await migrate({ silent: true });
+  await migrate({ silent: true, upTo });
   if (withSeed) await seed({ silent: true });
 }
 

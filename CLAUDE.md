@@ -1,9 +1,9 @@
 # Joineazy — Student, Group & Assignment Management System
 
 ## Mission
-Role-based full-stack app for Joineazy Task 1.
-- **Students** register/log in, form a group, add peers by email or student ID, view assigned work, open OneDrive links, confirm submissions via two-step verification, and track group progress visually.
-- **Professors (Admins)** create/edit/view assignments with OneDrive links, target all students or specific groups, track group-wise and student-wise confirmations, and view completion analytics.
+Role-based full-stack app for Joineazy, now at Task 2 (courses, individual and group work, polished UI).
+- **Students** register/log in, enrol in courses, form one group per course, open OneDrive links, sign off individual work themselves and group work through their leader, and track progress visually.
+- **Professors (Admins)** see only the courses they teach, create/edit/view assignments (individual or group), filter submissions by status, and view per-course analytics.
 
 ## Stack
 - **Frontend (`frontend/`):** React 19 (Vite) + TypeScript + Tailwind CSS v4 + shadcn/ui (Radix) + Lucide + Recharts + React Router + TanStack Query.
@@ -12,25 +12,26 @@ Role-based full-stack app for Joineazy Task 1.
 - **Deployment:** frontend on Vercel; API on Vercel (Express function) with Neon PostgreSQL.
 
 ## Canonical PostgreSQL Schema
-1. `users` — `id` UUID PK, `full_name`, `email` UNIQUE (stored lowercase, CHECK `email = lower(email)`), `student_code` UNIQUE nullable (stored uppercase), `password_hash`, `google_id` UNIQUE nullable (migration 002), `role` CHECK IN (`STUDENT`,`ADMIN`), `created_at`. CHECK: `role = 'ADMIN' OR student_code IS NOT NULL`.
-2. `groups` — `id`, `name` (unique ignoring case), `created_by` → users RESTRICT, `created_at`.
-3. `group_members` — PK (`group_id`,`user_id`), `member_role` CHECK IN (`LEADER`,`MEMBER`), `joined_at`. **UNIQUE (`user_id`)**: a student belongs to at most one group. Partial unique index: one `LEADER` per group.
-4. `assignments` — `id`, `title`, `description`, `onedrive_url` (CHECK starts with `https://`), `due_date` TIMESTAMPTZ, `target_type` CHECK IN (`ALL`,`SPECIFIC_GROUPS`), `created_by`, `created_at`, `updated_at`.
-5. `assignment_groups` — PK (`assignment_id`,`group_id`), both CASCADE.
-6. `submissions` — `id`, `assignment_id`, `group_id` (CASCADE), `status` CHECK IN (`ACKNOWLEDGED`,`SUBMITTED`), `acknowledged_by`, `acknowledged_at`, `confirmed_by` nullable, `confirmed_at` nullable, `notes`, **UNIQUE (`assignment_id`,`group_id`)**. CHECK: SUBMITTED ⇔ confirmed fields set.
-
-Indexes: `assignment_groups(group_id)`, `submissions(group_id)`, `assignments(due_date)`. No separate `submissions(assignment_id)` index — the UNIQUE's leading column covers it.
+1. `users` — `id` UUID PK, `full_name`, `email` UNIQUE lowercase, `student_code` UNIQUE nullable uppercase, `password_hash`, `google_id` UNIQUE nullable, `role` CHECK IN (`STUDENT`,`ADMIN`), `created_at`. CHECK: `role = 'ADMIN' OR student_code IS NOT NULL`.
+2. `courses` — `id`, `code` UNIQUE uppercase, `title`, `description`, `professor_id` → users RESTRICT, `created_at`.
+3. `enrollments` — PK (`course_id`,`student_id`), `enrolled_at`.
+4. `groups` — `id`, `course_id`, `name` (unique per course, ignoring case), `created_by`, `created_at`. UNIQUE (`id`,`course_id`).
+5. `group_members` — PK (`group_id`,`user_id`), `course_id`, `member_role` CHECK IN (`LEADER`,`MEMBER`), `joined_at`. **UNIQUE (`course_id`,`user_id`)**: one group per student per course. Composite FKs to `groups(id, course_id)` and `enrollments`. One `LEADER` per group.
+6. `assignments` — `id`, `course_id`, `submission_type` CHECK IN (`INDIVIDUAL`,`GROUP`), `title`, `description`, `onedrive_url` (`https://`), `due_date`, `target_type` CHECK IN (`ALL`,`SPECIFIC_GROUPS`), `created_by`, timestamps. CHECK: individual work targets `ALL`.
+7. `assignment_groups` — PK (`assignment_id`,`group_id`), `course_id`; composite FKs keep both sides in one course.
+8. `submissions` — `id`, `assignment_id`, `group_id` or `student_id` (exactly one), `status` CHECK IN (`ACKNOWLEDGED`,`SUBMITTED`), `acknowledged_by/at`, `confirmed_by/at` nullable, `notes`. UNIQUE per (`assignment_id`,`group_id`) and (`assignment_id`,`student_id`). CHECK: SUBMITTED ⇔ confirmed fields set.
 
 ## Core Behavioral Rules
-- **Two-step submission, enforced by the API:**
-  - Step 1 `POST /api/assignments/:id/submission/acknowledge` — "Yes, I have submitted our work to OneDrive". Records `acknowledged_by/at`, status `ACKNOWLEDGED`.
-  - Step 2 `POST /api/assignments/:id/submission/confirm { notes? }` — only the student who acknowledged can confirm; sets `SUBMITTED`, `confirmed_by/at`. Repeat confirm is idempotent (200). Confirm without acknowledge → 409.
+- **Two-step submission, enforced by the API:** `POST /api/assignments/:id/submission/acknowledge`, then `.../confirm { notes? }`. Confirm without acknowledge → 409. Repeat confirm is idempotent (200).
+  - **Group work:** only the group's `LEADER` may do either step (403 for members); the result shows for every member. A new leader redoes step 1.
+  - **Individual work:** each enrolled student signs off their own.
   - The server derives the student's group; clients never send `groupId` for submissions.
   - Submitting after the due date is allowed and flagged **Late**.
-- **Targeting:** `ALL` applies to every group (evaluated live, so new groups get it too); ungrouped students still see `ALL` work with a prompt to create/join a group before confirming. `SPECIFIC_GROUPS` applies only to rows in `assignment_groups`. Analytics count only currently targeted groups.
+- **Targeting:** `ALL` is evaluated live. Group + `ALL` = every group in the course; ungrouped students see it with a prompt to form a group. `SPECIFIC_GROUPS` = rows in `assignment_groups`. Individual = every enrolled student. `submission_type` is locked once a submission exists.
+- **Access:** professors reach only courses they teach; students only courses they are enrolled in. Students enrol themselves.
 - **Registration:** public sign-up creates `STUDENT` only. Professors are seeded.
-- **Professor analytics:** group-wise (status, confirming member, timestamp) and student-wise (group membership + status per assignment, "No group" for ungrouped) views, plus Recharts: completion by assignment + submitted vs pending.
-- **Demo:** login screen has "Demo Professor" / "Demo Student" buttons that fill seeded credentials.
+- **Demo:** login screen has "Demo professor" / "Demo student" buttons that fill seeded credentials.
+- **Production data:** never seed with `--reset`; use `--refresh-dates` to move the demo deadlines.
 
 ## UI & Visual Direction
 - Crisp academic workspace inspired by Linear/Notion.
