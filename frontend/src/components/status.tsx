@@ -1,24 +1,25 @@
-import { UserRound, UsersRound } from 'lucide-react'
+import { Clock3, UserRound, UsersRound } from 'lucide-react'
 import { STATUS_META } from '@/lib/status'
 import type { SubmissionStatus, SubmissionType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-export function StatusBadge({ status, isLate, className }: { status: SubmissionStatus; isLate?: boolean; className?: string }) {
+export function StatusBadge({ status, isLate, count, className }: { status: SubmissionStatus; isLate?: boolean; count?: number; className?: string }) {
   const meta = STATUS_META[status]
   const Icon = meta.icon
   return (
-    <span className={cn('inline-flex items-center gap-1.5', className)}>
+    <span className={cn('inline-flex flex-wrap items-center gap-1.5', className)}>
       <span
         className={cn(
-          'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset',
+          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
           meta.badge,
         )}
       >
-        <Icon className="size-3.5" aria-hidden />
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+        {count !== undefined && <span className="font-mono">{count}</span>}
         {meta.label}
       </span>
       {isLate && (
-        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.6875rem] font-medium text-amber-800">Late</span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900"><Clock3 size={13} aria-hidden />Late</span>
       )}
     </span>
   )
@@ -47,8 +48,8 @@ export function SegmentedProgress({ segments, className, unit = 'assignments' }:
         <span
           key={segment.key}
           title={`${segment.label}: ${STATUS_META[segment.status].label}`}
-          className={cn('h-full flex-1 rounded-[3px]', STATUS_META[segment.status].segment, 'origin-left animate-fill transition-colors duration-500')}
-          style={{ animationDelay: `${Math.min(i * 45, 360)}ms` }}
+          className={cn('h-full flex-1 rounded-[3px]', STATUS_META[segment.status].segment, 'origin-left animate-fill transition-colors')}
+          style={{ animationDelay: `${Math.min(i * 25, 100)}ms` }}
         />
       ))}
     </div>
@@ -102,7 +103,7 @@ export function ProgressBar({ percent, label, className }: { percent: number; la
       className={cn('h-2 overflow-hidden rounded-full bg-slate-100', className)}
     >
       <div
-        className={cn('h-full origin-left rounded-full transition-[scale,background-color] duration-700 ease-out-soft', percent === 100 ? 'bg-submitted' : 'bg-progress')}
+        className={cn('h-full origin-left rounded-full transition-[scale,background-color] duration-300 ease-out-soft', percent === 100 ? 'bg-submitted' : 'bg-progress')}
         style={{ scale: `${percent / 100} 1` }}
       />
     </div>

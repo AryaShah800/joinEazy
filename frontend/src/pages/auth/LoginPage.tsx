@@ -74,7 +74,7 @@ export function LoginPage() {
       )}
 
       <GoogleAuth>
-      <div className="grid grid-cols-2 gap-2 [&_button]:px-1 [&_button]:text-[13px] sm:[&_button]:text-sm [&_svg]:text-indigo-600">
+      <div className="grid grid-cols-2 gap-3 [&_button]:border-indigo-200 [&_button]:bg-indigo-50 [&_button]:px-1 [&_button]:text-[13px] [&_button]:text-indigo-700 [&_button:hover]:bg-indigo-100 sm:[&_button]:text-sm">
         <Button variant="secondary" onClick={() => signInAsDemo('student')} loading={pending === 'student'} disabled={pending !== null}>
           <UserRound />
           Demo student
@@ -142,7 +142,7 @@ export function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-muted">
         New student?{' '}
-        <Link to="/register" className="font-medium text-indigo-600 hover:underline">
+        <Link to="/register" className="inline-flex min-h-10 items-center font-semibold text-indigo-700 hover:underline">
           Create an account
         </Link>
       </p>

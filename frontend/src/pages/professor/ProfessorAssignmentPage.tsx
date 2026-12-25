@@ -1,6 +1,7 @@
 import { Crown, ExternalLink, Pencil, UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
+import { CourseMark } from '@/components/CourseIdentity'
 import { PageHeader } from '@/components/layout/AppShell'
 import { BackLink, LoadError } from '@/components/PageState'
 import { SegmentedProgress, StatusBadge, StatusLegend, TypeBadge, type Segment } from '@/components/status'
@@ -44,7 +45,7 @@ export function ProfessorAssignmentPage() {
 
   return (
     <>
-      <BackLink to={`/professor/courses/${course.id}?tab=assignments`}>{course.title}</BackLink>
+      <BackLink to={`/professor/courses/${course.id}?tab=assignments`}><CourseMark code={course.code} className="size-7 rounded-lg" />{course.title}</BackLink>
       <PageHeader
         title={assignment.title}
         actions={
@@ -65,7 +66,7 @@ export function ProfessorAssignmentPage() {
           <div className="flex flex-wrap gap-2 border-b border-line px-5 py-4" role="group" aria-label="Filter by status">
             <FilterChip label="All" count={total} active={!status} onClick={() => setStatus(null)} />
             {STATUSES.map((s) => (
-              <FilterChip key={s} label={STATUS_META[s].label} count={counts[s]} active={status === s} onClick={() => setStatus(s)} />
+              <FilterChip key={s} status={s} label={STATUS_META[s].label} count={counts[s]} active={status === s} onClick={() => setStatus(s)} />
             ))}
           </div>
           {rows.length === 0 ? (
@@ -120,17 +121,19 @@ export function ProfessorAssignmentPage() {
   )
 }
 
-function FilterChip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
+function FilterChip({ status, label, count, active, onClick }: { status?: OwedStatus; label: string; count: number; active: boolean; onClick: () => void }) {
+  const Icon = status && STATUS_META[status].icon
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2 text-xs font-medium transition-colors',
         active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50',
       )}
     >
+      {Icon && <Icon size={14} aria-hidden />}
       {label} <span className={cn('font-mono text-xs', active ? 'text-indigo-100' : 'text-muted')}>{count}</span>
     </button>
   )
@@ -147,7 +150,7 @@ function SubmissionItem({ row }: { row: SubmissionRow }) {
           <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-muted">
             {row.members.map((m) => (
               <li key={m.id} className="inline-flex items-center gap-1">
-                {m.memberRole === 'LEADER' && <Crown className="size-3.5 text-amber-500" aria-label="Leader" />}
+                {m.memberRole === 'LEADER' && <Crown className="size-3.5 text-muted" aria-label="Leader" />}
                 {m.fullName}
               </li>
             ))}

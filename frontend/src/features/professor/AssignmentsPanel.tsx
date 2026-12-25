@@ -41,11 +41,11 @@ export function AssignmentsPanel({ overview }: { overview: CourseOverview }) {
                 .filter((row) => row.assignmentId === a.id)
                 .map((row) => ({ key: row.ownerId, label: row.ownerName, status: row.status }))
               return (
-                <li key={a.id} className="rounded-2xl border border-line bg-white p-4 shadow-xs sm:p-5">
+                <li key={a.id} className="surface p-4 sm:p-5">
                   <div className="flex items-start gap-3 sm:gap-4">
                     <DateTile iso={a.dueDate} />
                     <div className="min-w-0 flex-1">
-                      <Link to={`/professor/assignments/${a.id}`} className="text-base font-semibold tracking-tight hover:text-indigo-700 sm:text-lg">
+                      <Link to={`/professor/assignments/${a.id}`} className="-my-1.5 inline-flex min-h-10 items-center py-1.5 text-base font-semibold tracking-tight hover:text-indigo-700 sm:text-lg">
                         {a.title}
                       </Link>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">

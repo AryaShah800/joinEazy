@@ -1,29 +1,38 @@
-import { ArrowRight, BookOpen, CalendarDays, Crown, GraduationCap, Plus, UsersRound } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarClock, CalendarDays, Crown, GraduationCap, Plus, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/auth/context'
 import { DateTile } from '@/components/Activity'
+import { CourseCover, CourseMark } from '@/components/CourseIdentity'
+import { CourseProgress } from '@/components/CourseProgress'
 import { PageHeader } from '@/components/layout/AppShell'
 import { LoadError } from '@/components/PageState'
-import { SegmentedProgress, StatusBadge, TypeBadge } from '@/components/status'
+import { StatusBadge, TypeBadge } from '@/components/status'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Mono, Panel, Skeleton } from '@/components/ui/misc'
 import { useEnroll, useStudentCourses } from '@/features/student/queries'
 import { ApiError } from '@/lib/api'
-import { formatRelative } from '@/lib/format'
+import { formatDateTime, formatRelative } from '@/lib/format'
 import type { Course, StudentCourseCard } from '@/lib/types'
+
+type Deadline = StudentCourseCard['assignments'][number] & { course: StudentCourseCard }
 
 const byDueDate = (a: { dueDate: string }, b: { dueDate: string }) => Date.parse(a.dueDate) - Date.parse(b.dueDate)
 
 export function StudentCoursesPage() {
   const user = useCurrentUser()
   const { data, isPending, isError, error, refetch } = useStudentCourses()
+  const [next, ...remaining] = (data?.courses ?? [])
+    .flatMap((course) => course.assignments.map((a) => ({ ...a, course })))
+    .filter((a) => a.status !== 'SUBMITTED' && a.status !== 'NOT_ASSIGNED')
+    .sort(byDueDate)
   const open = data?.courses.reduce((n, c) => n + c.totals.assigned - c.totals.submitted, 0) ?? 0
 
   return (
     <>
       <PageHeader
         title={`Hi, ${user.fullName.split(' ')[0]}`}
+        showDate
         description={
           data?.courses.length
             ? open
@@ -33,21 +42,23 @@ export function StudentCoursesPage() {
         }
       />
       {isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-60 rounded-2xl" />
-          ))}
+        <div className="space-y-6" aria-busy="true">
+          <Skeleton className="h-56 rounded-2xl" />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-56 rounded-2xl" />)}
+          </div>
         </div>
       ) : isError ? (
         <LoadError error={error} what="course list" home="/student" onRetry={refetch} />
       ) : (
-        <div className="space-y-9">
+        <div className="space-y-8">
+          {next && <UpNext item={next} />}
           {data.courses.length ? (
             <section aria-labelledby="my-courses">
               <h2 id="my-courses" className="section-heading mb-4"><BookOpen />My courses</h2>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {data.courses.map((course, i) => (
-                  <li key={course.id} className="animate-rise" style={{ animationDelay: `${i * 60}ms` }}>
+                  <li key={course.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 3) * 40}ms` }}>
                     <CourseCard course={course} />
                   </li>
                 ))}
@@ -60,7 +71,7 @@ export function StudentCoursesPage() {
               </EmptyState>
             </Panel>
           )}
-          <Upcoming courses={data.courses} />
+          <Upcoming items={remaining.slice(0, 5)} />
           {data.available.length > 0 && (
             <section aria-labelledby="available-courses">
               <h2 id="available-courses" className="section-heading mb-4"><Plus />Available courses</h2>
@@ -77,55 +88,58 @@ export function StudentCoursesPage() {
   )
 }
 
+function UpNext({ item }: { item: Deadline }) {
+  return (
+    <section aria-labelledby="up-next" className="on-dark relative isolate overflow-hidden rounded-[20px] bg-navy p-5 text-white shadow-md sm:p-7">
+      <img src="/campus.svg" alt="" className="pointer-events-none absolute -right-11 bottom-0 -z-10 w-48 max-[370px]:w-36 sm:-right-5 sm:w-[43%] sm:max-w-[460px]" />
+      <div className="sm:w-[59%]">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="up-next" className="eyebrow text-[#ffd1aa]">Up next</h2>
+          <StatusBadge status={item.status} />
+        </div>
+        <h3 id="next-title" className="mt-3 text-[27px] leading-tight font-bold tracking-[-0.04em] sm:text-[32px]">{item.title}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-200">
+          <Mono className="font-semibold">{item.course.code}</Mono>
+          <span>{item.course.title}</span>
+          <TypeBadge type={item.submissionType} className="bg-white/10 text-white" />
+        </div>
+        <div className="mt-4 flex flex-col-reverse gap-4 sm:mt-6 sm:flex-row sm:items-center sm:gap-5">
+          <Button asChild variant="secondary" size="lg" className="w-fit shrink-0 border-white max-sm:px-3">
+            <Link to={`/student/assignments/${item.id}`} aria-describedby="next-title">Open assignment <ArrowRight /></Link>
+          </Button>
+          <div className="flex items-start gap-2">
+            <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <div>
+              <p className="font-semibold">Due {formatRelative(item.dueDate)}</p>
+              <time className="font-mono text-xs text-slate-200" dateTime={item.dueDate}>{formatDateTime(item.dueDate)}</time>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function CourseCard({ course }: { course: StudentCourseCard }) {
   const { totals, group } = course
-  const ordered = [...course.assignments].sort(byDueDate)
-  const next = ordered.find((a) => a.status !== 'SUBMITTED')
   return (
-    <Link
-      to={`/student/courses/${course.id}`}
-      className="group flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-xs transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-[0_12px_28px_-14px_#3730a338]"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <Mono className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">{course.code}</Mono>
-        <ArrowRight className="size-4 text-slate-400 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-indigo-600" aria-hidden />
-      </div>
-      <h3 className="mt-3 text-lg leading-snug font-semibold tracking-tight">{course.title}</h3>
-      <p className="mt-0.5 text-[13px] text-muted">{course.professor.fullName}</p>
-      <p className="mt-3 flex items-center gap-1.5 text-[13px] text-slate-700">
-        {group?.memberRole === 'LEADER' ? (
-          <><Crown className="size-4 text-amber-500" aria-hidden />You lead {group.name}</>
-        ) : (
-          <><UsersRound className="size-4 text-slate-400" aria-hidden />{group ? `Member of ${group.name}` : 'No group yet'}</>
-        )}
-      </p>
-      <div className="mt-auto pt-5">
-        <div className="mb-2 flex items-baseline justify-between text-[13px]">
-          <span className="text-muted"><Mono className="font-medium text-ink">{totals.submitted}/{totals.assigned}</Mono> submitted</span>
-          <Mono className="text-xs text-muted">{totals.percent}%</Mono>
-        </div>
-        <SegmentedProgress segments={ordered.map((a) => ({ key: a.id, label: a.title, status: a.status }))} />
-        <p className="mt-3 truncate text-[13px] text-muted">
-          {next ? (
-            <>
-              <span className={next.status === 'OVERDUE' ? 'font-medium text-rose-600' : 'font-medium text-slate-700'}>
-                {next.status === 'OVERDUE' ? 'Overdue' : `Due ${formatRelative(next.dueDate)}`}
-              </span>{' '}
-              · {next.title}
-            </>
-          ) : totals.assigned ? 'All caught up' : 'No assignments yet'}
+    <Link to={`/student/courses/${course.id}`} className="group surface course-card">
+      <CourseCover course={course} />
+      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+        <p className="flex items-center gap-2 text-[13px] font-medium text-slate-700">
+          {group?.memberRole === 'LEADER' ? (
+            <><Crown className="size-4 shrink-0 text-muted" aria-hidden />You lead {group.name}</>
+          ) : (
+            <><UsersRound className="size-4 shrink-0 text-muted" aria-hidden />{group ? `Member of ${group.name}` : 'No group yet'}</>
+          )}
         </p>
+        <CourseProgress submitted={totals.submitted} total={totals.assigned} percent={totals.percent} />
       </div>
     </Link>
   )
 }
 
-function Upcoming({ courses }: { courses: StudentCourseCard[] }) {
-  const items = courses
-    .flatMap((course) => course.assignments.map((a) => ({ ...a, code: course.code })))
-    .filter((a) => a.status !== 'SUBMITTED')
-    .sort(byDueDate)
-    .slice(0, 5)
+function Upcoming({ items }: { items: Deadline[] }) {
   if (!items.length) return null
   return (
     <section aria-labelledby="upcoming">
@@ -134,13 +148,13 @@ function Upcoming({ courses }: { courses: StudentCourseCard[] }) {
         <ul className="divide-y divide-line">
           {items.map((a) => (
             <li key={a.id}>
-              <Link to={`/student/assignments/${a.id}`} className="flex items-center gap-4 px-4 py-3.5 transition-colors first:rounded-t-2xl hover:bg-slate-50 sm:px-5">
+              <Link to={`/student/assignments/${a.id}`} className="flex items-center gap-4 px-4 py-3.5 transition-colors rounded-xl hover:bg-indigo-50/60 sm:px-5">
                 <DateTile iso={a.dueDate} />
                 <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <span className="min-w-0">
                     <span className="block font-semibold">{a.title}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      <Mono className="text-xs">{a.code}</Mono>
+                      <Mono className="text-xs">{a.course.code}</Mono>
                       <TypeBadge type={a.submissionType} />
                       Due {formatRelative(a.dueDate)}
                     </span>
@@ -160,7 +174,10 @@ function AvailableCourse({ course }: { course: Course }) {
   const enroll = useEnroll()
   return (
     <div className="flex h-full flex-col rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5">
-      <Mono className="w-fit rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{course.code}</Mono>
+      <div className="flex items-center gap-2">
+        <CourseMark code={course.code} />
+        <Mono className="font-semibold">{course.code}</Mono>
+      </div>
       <h3 className="mt-3 text-lg leading-snug font-semibold tracking-tight">{course.title}</h3>
       <p className="mt-0.5 text-[13px] text-muted">
         {course.professor.fullName} · {course.studentCount} {course.studentCount === 1 ? 'student' : 'students'}

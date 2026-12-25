@@ -15,24 +15,24 @@ interface DialogContentProps extends ComponentProps<typeof DialogPrimitive.Conte
 export function DialogContent({ title, description, className, children, ...props }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] transition-opacity duration-200 data-[state=closed]:opacity-0 starting:opacity-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy/55 transition-opacity duration-150 data-[state=closed]:opacity-0 starting:opacity-0" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-line bg-white shadow-xl transition-[opacity,scale] duration-200 focus:outline-none starting:scale-95 starting:opacity-0',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl transition-[opacity,scale] duration-150 focus:outline-none starting:scale-95 starting:opacity-0',
           className,
         )}
         {...props}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-line bg-page px-5 py-5">
           <div className="min-w-0">
-            <DialogPrimitive.Title className="text-base font-semibold text-ink">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-xl font-bold tracking-tight text-ink">{title}</DialogPrimitive.Title>
             {description ? (
               <DialogPrimitive.Description className="mt-1 text-sm text-muted">{description}</DialogPrimitive.Description>
             ) : (
               <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
             )}
           </div>
-          <DialogPrimitive.Close className="-mr-1 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-ink" aria-label="Close">
+          <DialogPrimitive.Close className="-mt-1 -mr-2 grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-slate-200 hover:text-ink" aria-label="Close">
             <X className="size-4" />
           </DialogPrimitive.Close>
         </div>
@@ -43,5 +43,5 @@ export function DialogContent({ title, description, className, children, ...prop
 }
 
 export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} {...props} />
+  return <div className={cn('mt-5 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end', className)} {...props} />
 }

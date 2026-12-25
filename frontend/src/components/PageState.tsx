@@ -1,16 +1,20 @@
 import { ArrowLeft, CircleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Today } from './layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Panel } from '@/components/ui/misc'
 import { ApiError } from '@/lib/api'
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="group mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
-      <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
-      {children}
-    </Link>
+    <div className="-mt-3 mb-3 flex items-center justify-between gap-4">
+      <Link to={to} className="group inline-flex min-h-10 min-w-0 items-center gap-2 font-medium text-muted hover:text-indigo-700">
+        <ArrowLeft className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5" aria-hidden />
+        {children}
+      </Link>
+      <Today />
+    </div>
   )
 }
 

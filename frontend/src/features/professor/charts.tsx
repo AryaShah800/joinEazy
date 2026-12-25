@@ -89,10 +89,10 @@ export function CompletionByAssignmentChart({ rows, compact }: { rows: Completio
 }
 
 const BREAKDOWN = [
-  { key: 'submitted', label: 'Submitted', fill: '#059669', ink: '#ffffff', icon: CheckCircle2, tone: 'text-submitted' },
-  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#6366f1', ink: '#ffffff', icon: Hourglass, tone: 'text-progress' },
+  { key: 'submitted', label: 'Submitted', fill: '#047857', ink: '#ffffff', icon: CheckCircle2, tone: 'text-submitted' },
+  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#5046cf', ink: '#ffffff', icon: Hourglass, tone: 'text-progress' },
   { key: 'pending', label: 'Pending', fill: '#f59e0b', ink: '#0f172a', icon: Clock3, tone: 'text-pending' },
-  { key: 'overdue', label: 'Overdue', fill: '#e11d48', ink: '#ffffff', icon: AlertTriangle, tone: 'text-overdue' },
+  { key: 'overdue', label: 'Overdue', fill: '#be123c', ink: '#ffffff', icon: AlertTriangle, tone: 'text-overdue' },
 ] as const
 
 type BreakdownKey = (typeof BREAKDOWN)[number]['key']
@@ -129,7 +129,7 @@ function BreakdownTooltip({ active, payload, total }: TooltipContentProps & { to
 // donut: one stacked Recharts row, each part its own block, separated by a 2px surface gap.
 export function StatusBreakdownBar({ breakdown }: { breakdown: StatusBreakdown }) {
   const total = BREAKDOWN.reduce((sum, b) => sum + breakdown[b.key], 0)
-  if (total === 0) return <div className="h-7 rounded bg-slate-100" aria-label="No targeted work yet" role="img" />
+  if (total === 0) return <div className="rounded-xl bg-page p-4 text-muted">No targeted work yet</div>
   const share = (key: BreakdownKey) => Math.round((breakdown[key] / total) * 100)
   const row = { ...breakdown, ...Object.fromEntries(BREAKDOWN.map((b) => [`${b.key}Share`, `${share(b.key)}%`])) }
   const summary = BREAKDOWN.map((b) => `${b.label} ${breakdown[b.key]} (${share(b.key)}%)`).join(', ')
@@ -150,36 +150,15 @@ export function StatusBreakdownBar({ breakdown }: { breakdown: StatusBreakdown }
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13px] sm:grid-cols-2">
+      <ul className="mt-4 grid gap-x-6 gap-y-2.5 text-[13px] sm:grid-cols-2 md:max-xl:grid-cols-1">
         {BREAKDOWN.map((b) => (
           <li key={b.key} className="flex items-center gap-2">
             <b.icon className={cn('size-4 shrink-0', b.tone)} aria-hidden />
             <span className="truncate text-slate-600">{b.label}</span>
-            <span className="ml-auto font-mono text-ink">{breakdown[b.key]}</span>
+            <span className="ml-auto font-mono font-semibold text-ink">{breakdown[b.key]}</span>
           </li>
         ))}
       </ul>
-    </div>
-  )
-}
-
-// The same parts-of-a-whole as StatusBreakdownBar, small enough for a card. Its counts are in the label.
-export function StatusShareBar({ breakdown }: { breakdown: StatusBreakdown }) {
-  const parts = BREAKDOWN.filter((b) => breakdown[b.key] > 0)
-  return (
-    <div
-      role="img"
-      aria-label={parts.length ? parts.map((b) => `${b.label} ${breakdown[b.key]}`).join(', ') : 'Nothing to submit yet'}
-      className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-slate-100"
-    >
-      {parts.map((b) => (
-        <span
-          key={b.key}
-          title={`${b.label}: ${breakdown[b.key]}`}
-          className="h-full origin-left animate-fill"
-          style={{ flexGrow: breakdown[b.key], backgroundColor: b.fill }}
-        />
-      ))}
     </div>
   )
 }

@@ -4,11 +4,11 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('rounded-md bg-slate-200/70 motion-safe:animate-shimmer', className)} {...props} />
+  return <div className={cn('rounded-xl bg-slate-200/80 motion-safe:animate-shimmer', className)} {...props} />
 }
 
 export function Panel({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn('min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_4px_#0f172a04]', className)} {...props} />
+  return <section className={cn('surface', className)} {...props} />
 }
 
 export function EmptyState({
@@ -24,8 +24,8 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-3 grid size-12 place-items-center rounded-xl bg-indigo-50 text-indigo-700 [&_svg]:size-5">{icon}</div>
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-700 ring-4 ring-indigo-50/50 [&_svg]:size-6">{icon}</div>
+      <h2 className="text-xl font-bold tracking-tight">{title}</h2>
       {children && <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -54,7 +54,7 @@ export const TabsContent = TabsPrimitive.Content
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn('inline-flex max-w-full gap-4 border-b border-line sm:gap-6', className)}
+      className={cn('inline-flex w-fit max-w-full gap-1 rounded-xl bg-slate-200/70 p-1 max-sm:w-full', className)}
       {...props}
     />
   )
@@ -64,7 +64,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        '-mb-px border-b-2 border-transparent py-2.5 text-[13px] sm:text-sm font-medium text-slate-600 transition-colors hover:text-ink data-[state=active]:border-indigo-600 data-[state=active]:text-indigo-700',
+        'min-h-10 flex-auto rounded-lg px-2 py-2 text-[13px] font-semibold text-slate-600 transition-colors hover:text-ink data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-sm sm:px-5 sm:text-sm',
         className,
       )}
       {...props}

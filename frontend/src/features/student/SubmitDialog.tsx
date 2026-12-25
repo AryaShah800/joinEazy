@@ -63,9 +63,9 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
       title={step === 1 ? 'Acknowledge your upload' : 'Confirm submission'}
       description={`Step ${step} of 2`}
     >
-      <ol className="mb-5 flex gap-1.5" aria-hidden>
-        <li className="h-1 flex-1 rounded-full bg-indigo-600" />
-        <li className="h-1 flex-1 overflow-hidden rounded-full bg-slate-200">
+      <ol className="mb-5 flex gap-2" aria-hidden>
+        <li className="h-1.5 flex-1 rounded-full bg-indigo-600" />
+        <li className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
           {step === 2 && <span className="block h-full origin-left animate-fill bg-indigo-600" />}
         </li>
       </ol>
@@ -73,8 +73,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
       {step === 1 ? (
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
-            Upload {groupName ? 'your group’s' : 'your'} work to the assignment’s OneDrive folder first. Joineazy only records that you’ve
-            submitted; the files themselves stay in OneDrive.
+            Upload {groupName ? 'your group’s' : 'your'} work first. Files stay in OneDrive. Joineazy records the sign-off.
           </p>
           <Button variant="secondary" asChild>
             <a href={assignment.onedriveUrl} target="_blank" rel="noopener noreferrer">
@@ -111,7 +110,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
                   href={assignment.onedriveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block truncate font-mono text-[0.8125rem] text-indigo-600 hover:underline"
+                  className="-my-2.5 block min-h-10 truncate py-2.5 font-mono text-[0.8125rem] text-indigo-600 hover:underline"
                 >
                   {assignment.onedriveUrl.replace(/^https:\/\//, '')}
                 </a>

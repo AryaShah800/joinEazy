@@ -1,7 +1,7 @@
 import { ChartNoAxesColumn, ChevronRight, ClipboardList, UsersRound } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Activity, DateTile, type ActivityEntry } from '@/components/Activity'
-import { PageHeader } from '@/components/layout/AppShell'
+import { CourseHeader } from '@/components/CourseIdentity'
 import { BackLink, LoadError } from '@/components/PageState'
 import { SegmentedProgress, StatusBadge, StatusLegend, TypeBadge } from '@/components/status'
 import { Button } from '@/components/ui/button'
@@ -22,7 +22,7 @@ export function StudentCoursePage() {
     return (
       <>
         {back}
-        <Skeleton className="mb-6 h-14 w-2/3" />
+        <Skeleton className="mb-5 h-44 sm:h-36" />
         <Skeleton className="h-80 rounded-2xl" />
       </>
     )
@@ -33,7 +33,7 @@ export function StudentCoursePage() {
   return (
     <>
       {back}
-      <PageHeader title={course.title} description={`${course.code} · ${course.professor.fullName} · ${course.studentCount} ${course.studentCount === 1 ? 'student' : 'students'}`} />
+      <CourseHeader course={course} description={`${course.professor.fullName} · ${course.studentCount} ${course.studentCount === 1 ? 'student' : 'students'}`} />
       <Tabs value={tab} onValueChange={(value) => setParams(value === 'group' ? { tab: 'group' } : {}, { replace: true })}>
         <TabsList className="mb-5 flex">
           <TabsTrigger value="assignments">Assignments ({data.assignments.length})</TabsTrigger>
@@ -85,7 +85,7 @@ function Assignments({ data: { course, group, totals, assignments } }: { data: S
         <Panel className="p-5">
           <h2 className="section-heading"><ChartNoAxesColumn />Course progress</h2>
           <div className="mt-4 flex items-baseline gap-2">
-            <Mono className="text-4xl font-semibold tracking-tight">{totals.submitted}/{totals.assigned}</Mono>
+            <Mono className="text-4xl font-bold tracking-tight">{totals.submitted}/{totals.assigned}</Mono>
             <span className="text-muted">submitted</span>
             <Mono className="ml-auto">{totals.percent}%</Mono>
           </div>
@@ -101,14 +101,14 @@ function Assignments({ data: { course, group, totals, assignments } }: { data: S
 function AssignmentList({ title, items, empty }: { title: string; items: StudentAssignment[]; empty?: string }) {
   return (
     <section>
-      <h2 className="mb-3 text-base font-semibold tracking-tight">{title} <span className="font-normal text-muted">({items.length})</span></h2>
+      <h2 className="section-heading mb-3">{title} <span className="font-normal text-muted">({items.length})</span></h2>
       {items.length ? (
         <ul className="space-y-3">
           {items.map((a) => (
             <li key={a.id}>
               <Link
                 to={`/student/assignments/${a.id}`}
-                className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-xs transition-colors hover:border-indigo-300 sm:p-5"
+                className="surface group flex items-center gap-4 p-4 transition-colors hover:border-indigo-300 sm:p-5"
               >
                 <DateTile iso={a.dueDate} />
                 <span className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">

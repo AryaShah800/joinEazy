@@ -6,7 +6,11 @@
 
   --color-page: var(--color-slate-50);
   --color-line: var(--color-slate-200);
-  --color-ink: var(--color-slate-900);
+  --color-ink: #15213e;
+  --color-navy: #142344;
+  --color-indigo-600: #4b46d9;
+  --color-indigo-700: #3935b9;
+  --color-rose-600: #cb1745;
   --color-muted: var(--color-slate-600);
 
   --color-submitted: var(--color-emerald-600);
@@ -28,26 +32,26 @@
 
   /* Each keyframe only describes the start, so with reduced motion the finished state shows at once. */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-draw: draw 420ms var(--ease-out-soft) 180ms backwards;
+  --animate-draw: draw 260ms var(--ease-out-soft) 80ms backwards;
   @keyframes draw {
     from {
       stroke-dashoffset: 1;
     }
   }
-  --animate-pop: pop 380ms var(--ease-out-soft) backwards;
+  --animate-pop: pop 240ms var(--ease-out-soft) backwards;
   @keyframes pop {
     from {
       opacity: 0;
       transform: scale(0.7);
     }
   }
-  --animate-fill: fill 600ms var(--ease-out-soft) backwards;
+  --animate-fill: fill 260ms var(--ease-out-soft) backwards;
   @keyframes fill {
     from {
       transform: scaleX(0);
     }
   }
-  --animate-rise: rise 320ms var(--ease-out-soft) backwards;
+  --animate-rise: rise 200ms var(--ease-out-soft) backwards;
   @keyframes rise {
     from {
       opacity: 0;
@@ -85,18 +89,33 @@
 }
 
 @layer components {
-  .grid-paper {
-    background-image: linear-gradient(#6366f110 1px, transparent 1px),
-                      linear-gradient(90deg, #6366f110 1px, transparent 1px);
-    background-size: 26px 26px;
+  .course-blue { --accent: #2859ae; --paper: #e5efff; }
+  .course-violet { --accent: #70489f; --paper: #f1eafe; }
+  .course-ocean { --accent: #126886; --paper: #def3fa; }
+  .course-slate { --accent: #43526c; --paper: #e9edf5; }
+  .course-cover {
+    @apply relative isolate overflow-hidden bg-(--paper) p-5 text-(--accent);
+  }
+  .surface {
+    @apply min-w-0 rounded-2xl border border-line bg-white;
+    box-shadow: 0 1px 2px #16274708, 0 5px 14px -8px #1627471a;
+  }
+  .course-card {
+    @apply flex h-full flex-col overflow-hidden transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5;
+  }
+  .course-card:hover {
+    box-shadow: 0 12px 24px -10px #1627472b;
+  }
+  .on-dark :focus-visible {
+    @apply outline-white;
   }
   .eyebrow {
     @apply flex items-center gap-2 text-[11px] font-bold tracking-[0.12em] text-muted uppercase;
   }
   .section-heading {
-    @apply flex items-center gap-2 text-base font-semibold tracking-tight [&>svg]:size-[18px] [&>svg]:text-indigo-600;
+    @apply flex items-center gap-2.5 text-lg font-bold tracking-[-0.03em] [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-indigo-600;
   }
   .workspace-grid {
-    @apply grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem];
+    @apply grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem];
   }
 }

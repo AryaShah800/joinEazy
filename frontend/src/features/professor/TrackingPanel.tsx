@@ -15,8 +15,8 @@ const ICON_TONE: Record<SubmissionStatus, string> = {
   ACKNOWLEDGED: 'text-indigo-500',
   PENDING: 'text-amber-500',
   OVERDUE: 'text-rose-600',
-  NO_GROUP: 'text-slate-400',
-  NOT_ASSIGNED: 'text-slate-300',
+  NO_GROUP: 'text-slate-600',
+  NOT_ASSIGNED: 'text-slate-600',
 }
 
 function describe(cell: MatrixCell, title: string) {
@@ -27,13 +27,6 @@ function describe(cell: MatrixCell, title: string) {
 }
 
 function StatusCell({ cell, title }: { cell: MatrixCell; title: string }) {
-  if (cell.status === 'NOT_ASSIGNED') {
-    return (
-      <span className="text-muted" title={`${title}: not assigned`}>
-        <span className="text-xs">Not assigned</span>
-      </span>
-    )
-  }
   const { icon: Icon, label } = STATUS_META[cell.status]
   const description = describe(cell, title)
   return (
@@ -44,7 +37,7 @@ function StatusCell({ cell, title }: { cell: MatrixCell; title: string }) {
         <Mono className="text-[0.6875rem] text-muted" aria-hidden>
           <span className="block font-sans text-xs">Submitted</span>
           {formatShortDate(cell.confirmedAt)}
-          {cell.isLate && <span className="text-rose-600"> late</span>}
+          {cell.isLate && <span className="text-amber-800"> late</span>}
         </Mono>
       ) : (
         <span className="text-xs text-muted" aria-hidden>
@@ -75,7 +68,7 @@ function Matrix({
             </th>
             {assignments.map((a) => (
               <th key={a.id} scope="col" className="min-w-32 border-b border-line bg-page px-3 py-3 text-center align-bottom font-medium">
-                <Link to={`/professor/assignments/${a.id}`} className="line-clamp-2 text-slate-700 hover:text-indigo-600">
+                <Link to={`/professor/assignments/${a.id}`} className="line-clamp-2 min-h-10 text-slate-700 hover:text-indigo-600">
                   {a.title}
                 </Link>
                 <Mono className="mt-0.5 block text-[0.6875rem] font-normal">due {formatShortDate(a.dueDate)}</Mono>
@@ -109,7 +102,7 @@ function Matrix({
 }
 
 function Legend() {
-  const shown: SubmissionStatus[] = ['SUBMITTED', 'ACKNOWLEDGED', 'PENDING', 'OVERDUE', 'NO_GROUP']
+  const shown: SubmissionStatus[] = ['SUBMITTED', 'ACKNOWLEDGED', 'PENDING', 'OVERDUE', 'NO_GROUP', 'NOT_ASSIGNED']
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 py-3 text-xs text-muted">
       {shown.map((s) => {
@@ -121,10 +114,6 @@ function Legend() {
           </li>
         )
       })}
-      <li className="inline-flex items-center gap-1.5">
-        <span className="text-slate-300">—</span>
-        Not assigned
-      </li>
     </ul>
   )
 }
@@ -152,9 +141,9 @@ export function TrackingPanel({ overview }: { overview: CourseOverview }) {
               <TabsTrigger value="groups">By group ({overview.groupMatrix.length})</TabsTrigger>
               <TabsTrigger value="students">By student ({overview.studentMatrix.length})</TabsTrigger>
             </TabsList>
-            <div className="flex w-full gap-2 sm:w-auto">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Input type="search" className="min-w-0 sm:w-60" aria-label="Search by name or ID" placeholder="Search name or ID" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <select className="max-w-[48%] rounded-lg border border-slate-300 bg-white px-2 text-sm" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <select className="min-h-11 rounded-[10px] border border-slate-300 bg-white px-3 text-base sm:text-sm" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}>
                 <option value="">All statuses</option>
                 <option value="OVERDUE">Overdue</option>
                 <option value="ACKNOWLEDGED">Awaiting confirmation</option>
@@ -204,7 +193,7 @@ export function TrackingPanel({ overview }: { overview: CourseOverview }) {
                         <span className="block font-medium text-ink">{s.fullName}</span>
                         <span className="flex flex-wrap gap-x-2 text-xs text-muted">
                           <Mono>{s.studentCode}</Mono>
-                          <span className={s.group ? undefined : 'text-amber-700'}>{s.group?.name ?? 'No group'}</span>
+                          <span className={s.group ? undefined : 'text-muted'}>{s.group?.name ?? 'No group'}</span>
                         </span>
                       </>
                     ),
