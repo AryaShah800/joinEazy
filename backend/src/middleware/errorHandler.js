@@ -14,6 +14,8 @@ const PG_ERRORS = {
   23505: [409, 'CONFLICT', 'A record with these details already exists.'],
   23503: [400, 'BAD_REQUEST', 'A referenced record does not exist.'],
   '22P02': [400, 'BAD_REQUEST', 'Invalid identifier format.'],
+  22021: [400, 'BAD_REQUEST', 'The text contains characters that can’t be saved.'],
+  22008: [400, 'BAD_REQUEST', 'That date is out of range.'],
   23514: [400, 'BAD_REQUEST', 'The data violates a validation rule.'],
 };
 

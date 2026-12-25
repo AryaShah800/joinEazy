@@ -66,6 +66,22 @@ describe('professor assignment management', () => {
     expect((await patch(A.schema, { onedriveUrl: 'https://example.com/x' })).body.error.details).toHaveProperty('onedriveUrl');
   });
 
+  it('answers unusable text, dates and links with 400', async () => {
+    expect((await post({ title: 'Null \u0000 title' })).status).toBe(400);
+    expect((await post({ title: '\u200b\u200b\u200b' })).body.error.details).toHaveProperty('title');
+    expect((await post({ dueDate: '0000-01-01T00:00:00Z' })).status).toBe(400);
+    expect((await patch(A.schema, { dueDate: '0000-01-01T00:00:00Z' })).status).toBe(400);
+    const long = await post({ onedriveUrl: `https://1drv.ms/${'x'.repeat(5000)}` });
+    expect(long.body.error.details).toEqual({ onedriveUrl: ['Use at most 2048 characters.'] });
+  });
+
+  it('never marks finished work late because the deadline moved', async () => {
+    const lateFlags = async () => (await open('prof@joineazy.edu', A.restApi)).body.submissions.map((s) => s.isLate);
+    expect((await patch(A.restApi, { dueDate: new Date(Date.now() - 48 * 3600_000).toISOString() })).status).toBe(400);
+    expect((await patch(A.restApi, { dueDate: new Date(Date.now() + 60_000).toISOString() })).status).toBe(200);
+    expect(await lateFlags()).toEqual([false, false, false]);
+  });
+
   it('explains limits in plain words', async () => {
     const { details } = (await post({ title: 'x'.repeat(121), description: undefined })).body.error;
     expect(details).toEqual({ title: ['Use at most 120 characters.'], description: ['This field is required.'] });

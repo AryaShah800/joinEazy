@@ -20,6 +20,7 @@ const fields = {
   onedriveUrl: z
     .string()
     .trim()
+    .max(2048)
     .pipe(z.url('Enter a valid link.'))
     .refine((url) => url.startsWith('https://'), 'The OneDrive link must start with https://'),
   dueDate: z.iso.datetime({ offset: true, message: 'Due date must be an ISO date-time with a time-zone offset.' }),
