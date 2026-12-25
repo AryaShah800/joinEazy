@@ -1,4 +1,4 @@
-import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/auth/context'
@@ -63,13 +63,6 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
       title={step === 1 ? 'Acknowledge your upload' : 'Confirm submission'}
       description={`Step ${step} of 2`}
     >
-      <ol className="mb-5 flex gap-2" aria-hidden>
-        <li className="h-1.5 flex-1 rounded-full bg-indigo-600" />
-        <li className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
-          {step === 2 && <span className="block h-full origin-left animate-fill bg-indigo-600" />}
-        </li>
-      </ol>
-
       {step === 1 ? (
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
@@ -81,36 +74,36 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
               Open OneDrive folder
             </a>
           </Button>
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-data-[state=checked]:border-indigo-300 has-data-[state=checked]:bg-indigo-50/50">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-3">
             <Checkbox checked={uploaded} onCheckedChange={(v) => setUploaded(v === true)} className="mt-0.5" />
             <span className="text-sm font-medium text-ink">Yes, I have submitted {groupName ? 'our' : 'my'} work to OneDrive</span>
           </label>
         </div>
       ) : (
-        <div className="space-y-4">
-          <dl className="divide-y divide-line rounded-lg border border-line text-sm">
-            <div className="flex justify-between gap-4 px-3 py-2.5">
+        <div className="space-y-5">
+          <dl className="divide-y divide-line text-sm">
+            <div className="flex justify-between gap-4 py-2.5">
               <dt className="text-muted">Assignment</dt>
               <dd className="text-right font-medium text-ink">{assignment.title}</dd>
             </div>
-            <div className="flex justify-between gap-4 px-3 py-2.5">
+            <div className="flex justify-between gap-4 py-2.5">
               <dt className="text-muted">Submitting as</dt>
               <dd className="text-right font-medium text-ink">{groupName ?? user.fullName}</dd>
             </div>
-            <div className="flex justify-between gap-4 px-3 py-2.5">
+            <div className="flex justify-between gap-4 py-2.5">
               <dt className="text-muted">Due</dt>
               <dd className="text-right">
                 <Mono>{formatDateTime(assignment.dueDate)}</Mono>
               </dd>
             </div>
-            <div className="flex justify-between gap-4 px-3 py-2.5">
+            <div className="flex justify-between gap-4 py-2.5">
               <dt className="shrink-0 text-muted">OneDrive</dt>
               <dd className="min-w-0 text-right">
                 <a
                   href={assignment.onedriveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="-my-2.5 block min-h-10 truncate py-2.5 font-mono text-[0.8125rem] text-indigo-600 hover:underline"
+                  className="-my-2.5 block min-h-10 min-w-10 truncate py-2.5 text-[13px] text-indigo-600 underline hover:text-ink"
                 >
                   {assignment.onedriveUrl.replace(/^https:\/\//, '')}
                 </a>
@@ -129,8 +122,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
               placeholder="For example, which file is the final version."
             />
           </div>
-          <p className="flex gap-2 text-xs text-muted">
-            <ShieldCheck className="size-4 shrink-0 text-slate-400" aria-hidden />
+          <p className="text-[13px] text-muted">
             {groupName ? `This submits the work for everyone in ${groupName}.` : 'This submits your work.'} It can’t be undone.
           </p>
         </div>

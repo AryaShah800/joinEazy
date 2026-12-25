@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardList, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { CourseHeader } from '@/components/CourseIdentity'
@@ -30,8 +30,8 @@ export function ProfessorCoursePage() {
       <>
         {back}
         <Skeleton className="mb-5 h-60 sm:h-36" />
-        <Skeleton className="mb-5 h-36 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="mb-5 h-36" />
+        <Skeleton className="h-64" />
       </>
     )
   }
@@ -49,13 +49,13 @@ export function ProfessorCoursePage() {
       />
       {kpis.assignments === 0 ? (
         <Panel>
-          <EmptyState icon={<ClipboardList />} title="No assignments yet" action={newAssignment}>
+          <EmptyState title="No assignments yet" action={newAssignment}>
             Set individual work for every student, or group work that each group’s leader signs off.
           </EmptyState>
         </Panel>
       ) : (
         <Tabs value={tab} onValueChange={(value) => setParams(value === 'overview' ? {} : { tab: value }, { replace: true })}>
-          <TabsList className="mb-5 flex">
+          <TabsList className="mb-8">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="assignments">Assignments ({kpis.assignments})</TabsTrigger>
             <TabsTrigger value="tracking">Tracking</TabsTrigger>
@@ -75,17 +75,17 @@ function Overview({ overview }: { overview: CourseOverview }) {
   const { kpis, statusBreakdown, assignments } = overview
   const compact = useMediaQuery('(max-width: 639px)')
   return (
-    <div className="space-y-5">
+    <div className="space-y-9">
       <SubmissionSummary breakdown={statusBreakdown} percent={kpis.completionRate} expected={kpis.expected} />
-      <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
-        <div className="contents xl:block xl:min-w-0 xl:space-y-5">
-          <Panel className="order-2 p-5">
-            <h2 className="section-heading mb-3"><BarChart3 />Completion by assignment</h2>
+      <div className="grid items-start gap-9 xl:grid-cols-[1.15fr_1fr] xl:gap-12">
+        <div className="contents xl:block xl:min-w-0 xl:space-y-9">
+          <section className="order-2 min-w-0">
+            <h2 className="section-heading mb-3">Completion by assignment</h2>
             <CompletionByAssignmentChart rows={assignments} compact={compact} />
-          </Panel>
+          </section>
           <div className="order-3"><Deadlines overview={overview} /></div>
         </div>
-        <div className="contents xl:block xl:min-w-0 xl:space-y-5">
+        <div className="contents xl:block xl:min-w-0 xl:space-y-9">
           <Attention overview={overview} />
           <div className="order-4"><RecentConfirmations overview={overview} /></div>
         </div>

@@ -65,16 +65,16 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign in to Joineazy" subtitle="Use your university email or explore a demo workspace.">
+    <AuthLayout title="Sign in to Joineazy" subtitle="Use your university email or try a demo account.">
       {slow && (
-        <div role="status" className="mb-5 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <div role="status" className="mb-5 flex gap-3 border-b border-line pb-4 text-muted">
           <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>The server is starting up after a quiet period. This can take up to a minute on the first visit.</p>
+          <p>The server is starting up. This can take up to a minute.</p>
         </div>
       )}
 
       <GoogleAuth>
-      <div className="grid grid-cols-2 gap-3 [&_button]:border-indigo-200 [&_button]:bg-indigo-50 [&_button]:px-1 [&_button]:text-[13px] [&_button]:text-indigo-700 [&_button:hover]:bg-indigo-100 sm:[&_button]:text-sm">
+      <div className="grid gap-3 min-[360px]:grid-cols-2 [&_button]:px-1 [&_button]:text-[13px] sm:[&_button]:text-sm">
         <Button variant="secondary" onClick={() => signInAsDemo('student')} loading={pending === 'student'} disabled={pending !== null}>
           <UserRound />
           Demo student
@@ -142,7 +142,7 @@ export function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-muted">
         New student?{' '}
-        <Link to="/register" className="inline-flex min-h-10 items-center font-semibold text-indigo-700 hover:underline">
+        <Link to="/register" className="inline-flex min-h-10 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-ink">
           Create an account
         </Link>
       </p>

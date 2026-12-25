@@ -9,8 +9,8 @@ import { ApiError } from '@/lib/api'
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <div className="-mt-3 mb-3 flex items-center justify-between gap-4">
-      <Link to={to} className="group inline-flex min-h-10 min-w-0 items-center gap-2 font-medium text-muted hover:text-indigo-700">
-        <ArrowLeft className="size-4 shrink-0 transition-transform group-hover:-translate-x-0.5" aria-hidden />
+      <Link to={to} className="inline-flex min-h-10 min-w-0 items-center gap-2 font-medium text-muted hover:text-ink">
+        <ArrowLeft className="size-4 shrink-0" aria-hidden />
         {children}
       </Link>
       <Today />

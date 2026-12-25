@@ -10,16 +10,16 @@ export function StatusBadge({ status, isLate, count, className }: { status: Subm
     <span className={cn('inline-flex flex-wrap items-center gap-1.5', className)}>
       <span
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
+          'inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs font-medium',
           meta.badge,
         )}
       >
         <Icon className="size-3.5 shrink-0" aria-hidden />
-        {count !== undefined && <span className="font-mono">{count}</span>}
+        {count !== undefined && <span className="font-semibold tabular-nums">{count}</span>}
         {meta.label}
       </span>
       {isLate && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900"><Clock3 size={13} aria-hidden />Late</span>
+        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800"><Clock3 size={13} aria-hidden />Late</span>
       )}
     </span>
   )
@@ -34,7 +34,7 @@ export interface Segment {
 // One segment per piece of work, coloured by status, so the bar shows what is left as well as what is done.
 export function SegmentedProgress({ segments, className, unit = 'assignments' }: { segments: Segment[]; className?: string; unit?: string }) {
   if (segments.length === 0) {
-    return <div className={cn('h-2.5 rounded-full bg-slate-100', className)} aria-hidden />
+    return <div className={cn('h-2.5 bg-slate-200', className)} aria-hidden />
   }
   const submitted = segments.filter((s) => s.status === 'SUBMITTED').length
   return (
@@ -48,7 +48,7 @@ export function SegmentedProgress({ segments, className, unit = 'assignments' }:
         <span
           key={segment.key}
           title={`${segment.label}: ${STATUS_META[segment.status].label}`}
-          className={cn('h-full flex-1 rounded-[3px]', STATUS_META[segment.status].segment, 'origin-left animate-fill transition-colors')}
+          className={cn('h-full flex-1 rounded-xs', STATUS_META[segment.status].segment, 'origin-left animate-fill transition-colors')}
           style={{ animationDelay: `${Math.min(i * 25, 100)}ms` }}
         />
       ))}
@@ -71,10 +71,10 @@ export function StatusLegend({ statuses }: { statuses: SubmissionStatus[] }) {
   )
 }
 
-export function TypeBadge({ type, className }: { type: SubmissionType; className?: string }) {
+export function WorkType({ type }: { type: SubmissionType }) {
   const Icon = type === 'GROUP' ? UsersRound : UserRound
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700', className)}>
+    <span className="inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap">
       <Icon className="size-3.5" aria-hidden />
       {type === 'GROUP' ? 'Group' : 'Individual'}
     </span>
@@ -82,13 +82,11 @@ export function TypeBadge({ type, className }: { type: SubmissionType; className
 }
 
 /** A checkmark that draws itself when it first appears. */
-export function DrawnCheck({ className }: { className?: string }) {
+export function DrawnCheck() {
   return (
-    <span className={cn('grid size-12 shrink-0 animate-pop place-items-center rounded-full bg-submitted text-white', className)} aria-hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="size-3/5">
-        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} className="animate-draw" />
-      </svg>
-    </span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className="size-9 shrink-0 text-emerald-700" aria-hidden>
+      <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} className="animate-draw" />
+    </svg>
   )
 }
 
@@ -100,10 +98,10 @@ export function ProgressBar({ percent, label, className }: { percent: number; la
       aria-valuenow={percent}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn('h-2 overflow-hidden rounded-full bg-slate-100', className)}
+      className={cn('h-2 overflow-hidden rounded-xs bg-slate-200', className)}
     >
       <div
-        className={cn('h-full origin-left rounded-full transition-[scale,background-color] duration-300 ease-out-soft', percent === 100 ? 'bg-submitted' : 'bg-progress')}
+        className={cn('h-full origin-left transition-[scale,background-color] duration-200 ease-out-soft', percent === 100 ? 'bg-submitted' : 'bg-progress')}
         style={{ scale: `${percent / 100} 1` }}
       />
     </div>

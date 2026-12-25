@@ -33,10 +33,10 @@ function CreateGroup({ courseId }: { courseId: string }) {
   }
 
   return (
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-8 lg:grid-cols-2">
         <Panel className="p-5 sm:p-6">
-          <h2 className="font-semibold">Create a group</h2>
-          <p className="mt-1 text-sm text-muted">You’ll be the leader: you add classmates, and you sign off this course’s group work for everyone.</p>
+          <h2 className="section-heading">Create a group</h2>
+          <p className="mt-1 text-sm text-muted">You’ll be the group leader. You can add classmates and sign off on assignments for the group.</p>
           <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
             <Field label="Group name" error={error}>
               {(props) => (
@@ -44,7 +44,6 @@ function CreateGroup({ courseId }: { courseId: string }) {
                   {...props}
                   value={name}
                   maxLength={60}
-                  placeholder="For example, Quantum Coders"
                   onChange={(e) => {
                     setName(e.target.value)
                     setError(undefined)
@@ -57,14 +56,14 @@ function CreateGroup({ courseId }: { courseId: string }) {
             </Button>
           </form>
         </Panel>
-        <Panel className="p-5 sm:p-6">
-          <h2 className="font-semibold">Joining an existing group?</h2>
-          <p className="mt-1 text-sm text-muted">Ask any member of that group to add you with your student ID:</p>
-          <Mono className="mt-4 inline-block rounded-lg border border-line bg-page px-3 py-2 text-base text-ink">
+        <section className="lg:pt-6">
+          <h2 className="section-heading">Joining an existing group?</h2>
+          <p className="mt-1 text-sm text-muted">Ask any member of that group to add you with your student ID.</p>
+          <Mono className="mt-2 block text-base font-semibold">
             {user.studentCode}
           </Mono>
           <p className="mt-4 text-sm text-muted">Once they add you, this page shows your group.</p>
-        </Panel>
+        </section>
       </div>
   )
 }
@@ -95,7 +94,7 @@ function GroupDetails({ group }: { group: Group }) {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">{group.name}</h2>
+          <h2 className="text-2xl font-semibold">{group.name}</h2>
           <p className="mt-0.5 text-muted">
             {group.members.length} {group.members.length === 1 ? 'member' : 'members'}, created {formatShortDate(group.createdAt)}
           </p>
@@ -109,12 +108,12 @@ function GroupDetails({ group }: { group: Group }) {
       </div>
 
       <div className="workspace-grid">
-          <Panel>
-            <h2 className="border-b border-line px-5 py-4 text-base font-semibold">Members</h2>
+          <section>
+            <h2 className="section-heading border-b border-line pb-3">Members</h2>
             <ul className="divide-y divide-line">
               {group.members.map((m) => (
-                <li key={m.userId} className="flex items-center gap-3 px-5 py-3.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">
+                <li key={m.userId} className="flex items-center gap-3 py-4">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-navy">
                     {initials(m.fullName)}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -122,13 +121,13 @@ function GroupDetails({ group }: { group: Group }) {
                       <span>{m.fullName}</span>
                       {m.userId === user.id && <span className="text-xs font-normal text-muted">(you)</span>}
                       {m.memberRole === 'LEADER' && (
-                        <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">Leader</span>
+                        <span className="text-[13px] text-muted">Leader</span>
                       )}
                     </p>
                     <p className="flex flex-wrap gap-x-3 text-sm text-muted">
                       <Mono>{m.studentCode}</Mono>
                       <span>{m.email}</span>
-                      <Mono className="text-xs">Joined {formatShortDate(m.joinedAt)}</Mono>
+                      <span>Joined {formatShortDate(m.joinedAt)}</span>
                     </p>
                   </div>
                   {isLeader && m.userId !== user.id && (
@@ -139,7 +138,7 @@ function GroupDetails({ group }: { group: Group }) {
                 </li>
               ))}
             </ul>
-          </Panel>
+          </section>
           <AddMemberForm groupId={group.id} />
       </div>
 
@@ -183,7 +182,7 @@ function AddMemberForm({ groupId }: { groupId: string }) {
 
   return (
     <Panel className="h-fit p-5">
-      <h2 className="section-heading"><UserPlus />Add a member</h2>
+      <h2 className="section-heading">Add a member</h2>
       <p className="mt-1 text-sm text-muted">Any member can add classmates enrolled in this course who aren’t in a group yet.</p>
       <form onSubmit={onSubmit} className="mt-4 space-y-3" noValidate>
         <Field label="Email or student ID" error={error}>

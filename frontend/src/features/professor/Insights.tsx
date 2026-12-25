@@ -1,8 +1,8 @@
-import { CalendarDays, ChevronRight, ListChecks, UsersRound } from 'lucide-react'
+import { ChevronRight, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
-import { Activity, DateTile, type ActivityEntry } from '@/components/Activity'
+import { Activity, DeadlineDate, type ActivityEntry } from '@/components/Activity'
 import { StatusBadge } from '@/components/status'
-import { Mono, Panel } from '@/components/ui/misc'
+import { Mono } from '@/components/ui/misc'
 import { useNow } from '@/hooks/useNow'
 import { formatRelative } from '@/lib/format'
 import type { CourseOverview } from '@/lib/types'
@@ -19,12 +19,12 @@ export function Attention({ overview }: { overview: CourseOverview }) {
       Date.parse(a.assignment.dueDate) - Date.parse(b.assignment.dueDate))
 
   return (
-    <Panel className="p-5">
-      <h2 className="section-heading"><ListChecks />Needs attention</h2>
-      <div className="mt-2 max-h-96 divide-y divide-line overflow-y-auto">
+    <section className="min-w-0">
+      <h2 className="section-heading">Needs attention</h2>
+      <div className="mt-3 max-h-96 border-t border-line divide-y divide-line overflow-y-auto">
         {issues.map(({ row, assignment }) => (
           <Link aria-label={`Review ${row.ownerName} submission`} key={row.ownerId + assignment.id} to={`/professor/assignments/${assignment.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-indigo-700 focus-visible:-outline-offset-2">
+            className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-slate-100 focus-visible:-outline-offset-2">
             <div>
               <p className="font-semibold">{row.ownerName}</p>
               <p className="mt-0.5 text-xs text-muted">{assignment.title} · Due {formatRelative(assignment.dueDate)}</p>
@@ -35,7 +35,7 @@ export function Attention({ overview }: { overview: CourseOverview }) {
         {!issues.length && !ungrouped.length && <p className="pt-3 text-muted">Everyone has a group. No overdue work or unfinished confirmations.</p>}
       </div>
       {ungrouped.length > 0 && (
-        <Link to="?tab=tracking&view=ungrouped" className="flex items-center justify-between gap-3 border-t border-line pt-3 hover:text-indigo-700 focus-visible:-outline-offset-2">
+        <Link to="?tab=tracking&view=ungrouped" className="flex items-center justify-between gap-3 border-t border-line pt-3 hover:bg-slate-100 focus-visible:-outline-offset-2">
           <div>
             <p className="flex items-center gap-2 font-semibold"><UsersRound size={16} />Without a group ({ungrouped.length})</p>
             <p className="mt-1 text-xs text-muted">{ungrouped.slice(0, 3).map((s) => s.fullName).join(', ')}{ungrouped.length > 3 && '…'}</p>
@@ -43,7 +43,7 @@ export function Attention({ overview }: { overview: CourseOverview }) {
           <ChevronRight size={16} />
         </Link>
       )}
-    </Panel>
+    </section>
   )
 }
 
@@ -68,12 +68,12 @@ export function Deadlines({ overview }: { overview: CourseOverview }) {
   const upcoming = overview.assignments.filter((a) => Date.parse(a.dueDate) >= now.getTime())
     .sort((a, b) => Date.parse(a.dueDate) - Date.parse(b.dueDate)).slice(0, 5)
   return (
-    <Panel className="p-5">
-      <h2 className="section-heading"><CalendarDays />Upcoming deadlines</h2>
-      <div className="mt-2 divide-y divide-line">
+    <section className="min-w-0">
+      <h2 className="section-heading">Upcoming deadlines</h2>
+      <div className="mt-3 border-t border-line divide-y divide-line">
         {upcoming.map((a) => (
-          <Link key={a.id} to={`/professor/assignments/${a.id}`} className="flex items-center gap-3 py-3 last:pb-0 hover:text-indigo-700">
-            <DateTile iso={a.dueDate} />
+          <Link key={a.id} to={`/professor/assignments/${a.id}`} className="flex items-center gap-3 py-3 hover:bg-slate-100">
+            <DeadlineDate iso={a.dueDate} />
             <div>
               <p className="font-semibold">{a.title}</p>
               <p className="mt-1 text-xs text-muted"><Mono className="text-xs">{a.submitted}/{a.targeted}</Mono> submitted · Due {formatRelative(a.dueDate)}</p>
@@ -82,6 +82,6 @@ export function Deadlines({ overview }: { overview: CourseOverview }) {
         ))}
         {!upcoming.length && <p className="pt-3 text-muted">No deadlines ahead.</p>}
       </div>
-    </Panel>
+    </section>
   )
 }

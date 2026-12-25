@@ -136,7 +136,7 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
           </Field>
         </div>
 
-        <RadioCards
+        <RadioOptions
           legend="Submission type"
           name="submissionType"
           value={submissionType}
@@ -151,7 +151,7 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
 
         {submissionType === 'GROUP' && (
         <div className="space-y-2">
-          <RadioCards
+          <RadioOptions
             legend="Assign to"
             name="targetType"
             value={targetType}
@@ -163,7 +163,7 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
           />
 
           {targetType === 'SPECIFIC_GROUPS' && (
-            <div className="rounded-lg border border-line" aria-invalid={errors.groupIds ? true : undefined}>
+            <div className="border-y border-line" aria-invalid={errors.groupIds ? true : undefined}>
               {groups.isPending ? (
                 <div className="space-y-2 p-3">
                   <Skeleton className="h-5" />
@@ -175,7 +175,7 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
                 <ul className="max-h-48 divide-y divide-line overflow-y-auto">
                   {groups.data.map((g) => (
                     <li key={g.id}>
-                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-3 px-2 py-2.5 text-sm">
                         <Checkbox checked={groupIds.includes(g.id)} onCheckedChange={(v) => toggleGroup(g.id, v === true)} />
                         <span className="flex-1 font-medium text-ink">{g.name}</span>
                         <span className="text-xs text-muted">
@@ -211,7 +211,7 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
   )
 }
 
-function RadioCards<T extends string>({ legend, name, value, options, onChange, disabled, hint }: {
+function RadioOptions<T extends string>({ legend, name, value, options, onChange, disabled, hint }: {
   legend: string
   name: string
   value: T
@@ -228,12 +228,11 @@ function RadioCards<T extends string>({ legend, name, value, options, onChange, 
           <label
             key={option}
             className={cn(
-              'flex items-start gap-2.5 rounded-lg border p-3 text-sm transition-colors',
+              'flex min-h-11 items-start gap-2.5 py-2 text-sm',
               disabled ? 'opacity-60' : 'cursor-pointer',
-              value === option ? 'border-indigo-300 bg-indigo-50/50' : 'border-line',
             )}
           >
-            <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="mt-0.5 accent-indigo-600" />
+            <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="mt-0.5 size-4 shrink-0 accent-indigo-600" />
             <span>
               <span className="block font-medium text-ink">{label}</span>
               <span className="text-muted">{description}</span>

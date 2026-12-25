@@ -1,4 +1,3 @@
-import { Table2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Input } from '@/components/ui/field'
@@ -12,8 +11,8 @@ import { cn } from '@/lib/utils'
 
 const ICON_TONE: Record<SubmissionStatus, string> = {
   SUBMITTED: 'text-emerald-600',
-  ACKNOWLEDGED: 'text-indigo-500',
-  PENDING: 'text-amber-500',
+  ACKNOWLEDGED: 'text-progress',
+  PENDING: 'text-amber-800',
   OVERDUE: 'text-rose-600',
   NO_GROUP: 'text-slate-600',
   NOT_ASSIGNED: 'text-slate-600',
@@ -34,11 +33,11 @@ function StatusCell({ cell, title }: { cell: MatrixCell; title: string }) {
       <Icon className={cn('size-4', ICON_TONE[cell.status])} aria-hidden />
       <span className="sr-only">{description}</span>
       {cell.status === 'SUBMITTED' && cell.confirmedAt ? (
-        <Mono className="text-[0.6875rem] text-muted" aria-hidden>
-          <span className="block font-sans text-xs">Submitted</span>
+        <span className="text-xs text-muted" aria-hidden>
+          <span className="block">Submitted</span>
           {formatShortDate(cell.confirmedAt)}
           {cell.isLate && <span className="text-amber-800"> late</span>}
-        </Mono>
+        </span>
       ) : (
         <span className="text-xs text-muted" aria-hidden>
           {cell.status === 'ACKNOWLEDGED' ? 'Awaiting' : label}
@@ -59,7 +58,7 @@ function Matrix({
 }) {
   return (
     // `relative` makes this the containing block for the cells' absolute sr-only labels, which otherwise widen the page.
-    <div className="relative overflow-x-auto rounded-b-2xl" role="region" aria-label="Submission matrix" tabIndex={0}>
+    <div className="relative overflow-x-auto scroll-pl-40 rounded-b-lg sm:scroll-pl-52" role="region" aria-label="Submission matrix" tabIndex={0}>
       <table className="w-full border-separate border-spacing-0 text-sm">
         <thead>
           <tr className="text-xs text-muted">
@@ -68,10 +67,10 @@ function Matrix({
             </th>
             {assignments.map((a) => (
               <th key={a.id} scope="col" className="min-w-32 border-b border-line bg-page px-3 py-3 text-center align-bottom font-medium">
-                <Link to={`/professor/assignments/${a.id}`} className="line-clamp-2 min-h-10 text-slate-700 hover:text-indigo-600">
+                <Link to={`/professor/assignments/${a.id}`} className="line-clamp-2 min-h-10 text-slate-700 hover:underline">
                   {a.title}
                 </Link>
-                <Mono className="mt-0.5 block text-[0.6875rem] font-normal">due {formatShortDate(a.dueDate)}</Mono>
+                <span className="mt-0.5 block font-normal">due {formatShortDate(a.dueDate)}</span>
               </th>
             ))}
           </tr>
@@ -143,7 +142,7 @@ export function TrackingPanel({ overview }: { overview: CourseOverview }) {
             </TabsList>
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Input type="search" className="min-w-0 sm:w-60" aria-label="Search by name or ID" placeholder="Search name or ID" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <select className="min-h-11 rounded-[10px] border border-slate-300 bg-white px-3 text-base sm:text-sm" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <select className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base sm:text-sm" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}>
                 <option value="">All statuses</option>
                 <option value="OVERDUE">Overdue</option>
                 <option value="ACKNOWLEDGED">Awaiting confirmation</option>
@@ -159,7 +158,7 @@ export function TrackingPanel({ overview }: { overview: CourseOverview }) {
             <div className="border-t border-line">
               <TabsContent value="groups">
                 {overview.groupMatrix.length === 0 || !groupWork.length ? (
-                  <EmptyState icon={<Table2 />} title={groupWork.length ? 'No groups yet' : 'No group work yet'}>
+                  <EmptyState title={groupWork.length ? 'No groups yet' : 'No group work yet'}>
                     {groupWork.length ? 'Students form groups from the course page.' : 'Individual assignments are listed by student.'}
                   </EmptyState>
                 ) : (
@@ -202,7 +201,7 @@ export function TrackingPanel({ overview }: { overview: CourseOverview }) {
               </TabsContent>
             </div>
             {(view === 'groups' ? !groups.length && overview.groupMatrix.length > 0 : !students.length) && (
-              <EmptyState icon={<Table2 />} title="No matching rows" action={
+              <EmptyState title="No matching rows" action={
                 <Button variant="secondary" onClick={() => { setQuery(''); setFilter('') }}>Clear filters</Button>
               } />
             )}

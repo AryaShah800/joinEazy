@@ -8,10 +8,10 @@ export function CourseProgress({ submitted, total, percent }: { submitted: numbe
       <p className="mb-2.5 flex items-center gap-1.5 text-[13px] text-muted">
         <CircleCheck className="size-4 text-emerald-700" aria-hidden />
         <Mono className="font-semibold text-ink">{submitted}/{total}</Mono> submitted
-        <Mono className="ml-auto text-xs font-semibold">{percent}%</Mono>
+        <span className="ml-auto tabular-nums">{percent}%</span>
       </p>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${submitted} of ${total} submitted`}>
-        <div className="h-full origin-left animate-fill rounded-full bg-submitted" style={{ width: `${percent}%` }} />
+      <div className="h-1.5 overflow-hidden rounded-xs bg-slate-200" role="img" aria-label={`${submitted} of ${total} submitted`}>
+        <div className="h-full origin-left animate-fill bg-submitted" style={{ width: `${percent}%` }} />
       </div>
     </div>
   )

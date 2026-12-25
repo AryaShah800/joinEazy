@@ -1,21 +1,20 @@
-import { ArrowRight, Crown, ExternalLink, FileText, Hourglass, UsersRound } from 'lucide-react'
+import { ArrowRight, Crown, ExternalLink, Hourglass } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/auth/context'
-import { CourseMark } from '@/components/CourseIdentity'
+import { CourseCode } from '@/components/CourseIdentity'
 import { PageHeader } from '@/components/layout/AppShell'
 import { BackLink, LoadError } from '@/components/PageState'
-import { ProgressBar, StatusBadge, TypeBadge } from '@/components/status'
+import { DrawnCheck, ProgressBar, StatusBadge, WorkType } from '@/components/status'
 import { Button } from '@/components/ui/button'
-import { Mono, Panel, Skeleton } from '@/components/ui/misc'
+import { Panel, Skeleton } from '@/components/ui/misc'
 import { DueDate } from '@/features/student/DueDate'
 import { useStudentAssignment } from '@/features/student/queries'
-import { CompletionSeal, SignOffSteps } from '@/features/student/SignOffSteps'
+import { SignOffSteps } from '@/features/student/SignOffSteps'
 import { SubmitDialog } from '@/features/student/SubmitDialog'
 import { initials } from '@/lib/format'
 import type { StudentAssignmentDetail } from '@/lib/types'
-import { cn } from '@/lib/utils'
 
 export function StudentAssignmentPage() {
   const { id = '' } = useParams()
@@ -26,7 +25,7 @@ export function StudentAssignmentPage() {
       <>
         <Skeleton className="mb-4 h-5 w-40" />
         <Skeleton className="mb-6 h-14 w-2/3" />
-        <Skeleton className="h-80 rounded-2xl" />
+        <Skeleton className="h-80" />
       </>
     )
   }
@@ -38,22 +37,22 @@ export function StudentAssignmentPage() {
   const { submission } = assignment
   return (
     <>
-      <BackLink to={`/student/courses/${course.id}`}><CourseMark code={course.code} className="size-7 rounded-lg" />{course.title}</BackLink>
+      <BackLink to={`/student/courses/${course.id}`}><CourseCode code={course.code} />{course.title}</BackLink>
       <PageHeader title={assignment.title} />
       <div className="-mt-3 mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <StatusBadge status={submission.status} isLate={submission.isLate} />
-        <TypeBadge type={assignment.submissionType} />
+        <WorkType type={assignment.submissionType} />
         <DueDate iso={assignment.dueDate} status={submission.status} />
       </div>
       <div className="workspace-grid">
         <SubmissionPanel key={assignment.id} detail={data} />
-        <Panel className="p-5 sm:p-7">
-          <h2 className="section-heading"><FileText />What to hand in</h2>
+        <section>
+          <h2 className="section-heading">What to hand in</h2>
           <p className="mt-3 max-w-prose leading-relaxed whitespace-pre-line text-slate-700">{assignment.description}</p>
           <Button variant="secondary" className="mt-5" asChild>
             <a href={assignment.onedriveUrl} target="_blank" rel="noopener noreferrer"><ExternalLink />Open OneDrive folder</a>
           </Button>
-        </Panel>
+        </section>
         {assignment.submissionType === 'GROUP' && data.group && (
           <aside className="xl:col-start-2 xl:row-span-2 xl:row-start-1"><GroupStatus detail={data} /></aside>
         )}
@@ -80,18 +79,18 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
   }, [done, submission, assignment.title])
 
   return (
-    <Panel className={cn('overflow-hidden', done && 'border-emerald-200')}>
-      <div className={cn('flex items-center gap-4 border-b border-line p-5 sm:p-7', done ? 'bg-emerald-50' : 'bg-indigo-50/60')} aria-live="polite">
-        {done && <CompletionSeal />}
+    <Panel>
+      <div className="flex items-start gap-3 border-b border-line p-5 sm:p-7" aria-live="polite">
+        {done && <DrawnCheck />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className={cn('text-xl font-bold tracking-tight sm:text-2xl', done && 'text-emerald-900')}>
+            <h2 className="text-xl font-semibold sm:text-2xl">
               {done ? (isGroup ? 'Your group has submitted' : 'You’ve submitted') : 'Submission'}
             </h2>
             {submission.status !== 'NO_GROUP' && (
               <div className="flex items-center gap-2">
                 <ProgressBar percent={percent} label="Submission progress" className="h-1.5 w-20 bg-slate-200" />
-                <Mono className="text-xs font-semibold">{percent}%</Mono>
+                <span className="text-[13px] tabular-nums">{percent}%</span>
               </div>
             )}
           </div>
@@ -100,7 +99,7 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
       </div>
       {submission.status === 'NO_GROUP' ? (
         <Button className="m-5" asChild>
-          <Link to={`/student/courses/${assignment.courseId}?tab=group`}><UsersRound />Set up your group</Link>
+          <Link to={`/student/courses/${assignment.courseId}?tab=group`}>Set up your group</Link>
         </Button>
       ) : (
         <SignOffSteps
@@ -112,9 +111,9 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
           )}
         />
       )}
-      {submission.notes && <p className="mx-5 mb-6 border-l-2 border-emerald-400 pl-3 text-slate-700 sm:mx-7">{submission.notes}</p>}
+      {submission.notes && <p className="mx-5 mb-6 border-t border-line pt-4 text-slate-700 sm:mx-7">{submission.notes}</p>}
       {submission.status !== 'NO_GROUP' && !done && !submission.canSubmit && (
-        <p className="flex items-center gap-3 border-t border-line bg-page px-5 py-4 text-slate-700 sm:px-7">
+        <p className="flex items-center gap-3 border-t border-line px-5 py-4 text-slate-700 sm:px-7">
           <Hourglass className="size-4 shrink-0 text-indigo-600" aria-hidden />
           Only {leader?.fullName ?? 'your group leader'} can sign off. This page updates when they do.
         </p>
@@ -127,7 +126,7 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
 
   function prompt() {
     if (submission.status === 'NO_GROUP') return 'This is group work. Create or join a group before you can submit.'
-    if (done) return submission.isLate ? 'It was confirmed after the deadline, so it’s marked late.' : 'Your professor can see it now. Nothing else to do.'
+    if (done) return submission.isLate ? 'It was confirmed after the deadline, so it’s marked late.' : 'Your professor can see the confirmed submission.'
     if (submission.acknowledgedAt && submission.canSubmit && !submission.acknowledgedByMe) return 'As the new leader, acknowledge the upload again before confirming.'
     if (submission.acknowledgedAt) return submission.canSubmit ? 'The upload is acknowledged. Confirm to finish.' : 'The upload is acknowledged. One step left.'
     return isGroup
@@ -141,8 +140,8 @@ function GroupStatus({ detail: { group, assignment } }: { detail: StudentAssignm
   const user = useCurrentUser()
   if (!group) return null
   return (
-    <Panel className="p-5">
-      <h2 className="section-heading"><UsersRound />{group.name}</h2>
+    <section>
+      <h2 className="section-heading">{group.name}</h2>
       <p className="mt-1 text-[13px] text-muted">The leader’s sign-off counts for every member.</p>
       <ul className="mt-3 divide-y divide-line">
         {group.members.map((m) => (
@@ -159,6 +158,6 @@ function GroupStatus({ detail: { group, assignment } }: { detail: StudentAssignm
           </li>
         ))}
       </ul>
-    </Panel>
+    </section>
   )
 }

@@ -18,13 +18,13 @@ function CompletionTooltip({ active, payload }: TooltipContentProps) {
   const row = active ? (payload?.[0]?.payload as CompletionRow | undefined) : undefined
   if (!row) return null
   return (
-    <div className="rounded-lg border border-line bg-white px-3 py-2 text-xs shadow-md">
+    <div className="max-w-56 rounded-md border border-line bg-white px-3 py-2 text-xs">
       <p className="font-medium text-ink">{row.title}</p>
       <p className="mt-1 text-slate-600">
         <span className="font-mono">
           {row.submitted}/{row.targeted}
         </span>{' '}
-        {row.submissionType === 'GROUP' ? 'groups' : 'students'} submitted, <span className="font-mono">{row.rate}%</span>
+        {row.submissionType === 'GROUP' ? 'groups' : 'students'} submitted, {row.rate}%
       </p>
       <p className="text-muted">Due {formatShortDate(row.dueDate)}</p>
     </div>
@@ -66,7 +66,7 @@ export function CompletionByAssignmentChart({ rows, compact }: { rows: Completio
             domain={[0, 100]}
             ticks={[0, 50, 100]}
             tickFormatter={(v: number) => `${v}%`}
-            tick={{ fill: AXIS_INK, fontSize: 11, fontFamily: 'JetBrains Mono Variable, monospace' }}
+            tick={{ fill: AXIS_INK, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
           />
@@ -90,8 +90,8 @@ export function CompletionByAssignmentChart({ rows, compact }: { rows: Completio
 
 const BREAKDOWN = [
   { key: 'submitted', label: 'Submitted', fill: '#047857', ink: '#ffffff', icon: CheckCircle2, tone: 'text-submitted' },
-  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#5046cf', ink: '#ffffff', icon: Hourglass, tone: 'text-progress' },
-  { key: 'pending', label: 'Pending', fill: '#f59e0b', ink: '#0f172a', icon: Clock3, tone: 'text-pending' },
+  { key: 'acknowledged', label: 'Awaiting confirmation', fill: '#4b46d9', ink: '#ffffff', icon: Hourglass, tone: 'text-progress' },
+  { key: 'pending', label: 'Pending', fill: '#f59e0b', ink: '#0f172a', icon: Clock3, tone: 'text-amber-800' },
   { key: 'overdue', label: 'Overdue', fill: '#be123c', ink: '#ffffff', icon: AlertTriangle, tone: 'text-overdue' },
 ] as const
 
@@ -101,7 +101,7 @@ type BreakdownKey = (typeof BREAKDOWN)[number]['key']
 function ShareLabel({ x, y, width, height, value, ink }: { x?: number | string; y?: number | string; width?: number | string; height?: number | string; value?: unknown; ink: string }) {
   if (Number(width ?? 0) < 40) return null
   return (
-    <text x={Number(x) + 8} y={Number(y) + Number(height) / 2} dy={4} fill={ink} fontSize={11} fontWeight={500} fontFamily="JetBrains Mono Variable, monospace">
+    <text x={Number(x) + 8} y={Number(y) + Number(height) / 2} dy={4} fill={ink} fontSize={11} fontWeight={600}>
       {String(value ?? '')}
     </text>
   )
@@ -113,13 +113,13 @@ function BreakdownTooltip({ active, payload, total }: TooltipContentProps & { to
   const meta = BREAKDOWN.find((b) => b.key === item.dataKey)
   const value = Number(item.value ?? 0)
   return (
-    <div className="rounded-lg border border-line bg-white px-3 py-2 text-xs shadow-md">
+    <div className="max-w-56 rounded-md border border-line bg-white px-3 py-2 text-xs">
       <p className="font-medium text-ink">{meta?.label}</p>
       <p className="mt-0.5 text-slate-600">
         <span className="font-mono">
           {value}/{total}
         </span>{' '}
-        submissions, <span className="font-mono">{Math.round((value / total) * 100)}%</span>
+        submissions, {Math.round((value / total) * 100)}%
       </p>
     </div>
   )
@@ -129,7 +129,7 @@ function BreakdownTooltip({ active, payload, total }: TooltipContentProps & { to
 // donut: one stacked Recharts row, each part its own block, separated by a 2px surface gap.
 export function StatusBreakdownBar({ breakdown }: { breakdown: StatusBreakdown }) {
   const total = BREAKDOWN.reduce((sum, b) => sum + breakdown[b.key], 0)
-  if (total === 0) return <div className="rounded-xl bg-page p-4 text-muted">No targeted work yet</div>
+  if (total === 0) return <div className="text-muted">No targeted work yet</div>
   const share = (key: BreakdownKey) => Math.round((breakdown[key] / total) * 100)
   const row = { ...breakdown, ...Object.fromEntries(BREAKDOWN.map((b) => [`${b.key}Share`, `${share(b.key)}%`])) }
   const summary = BREAKDOWN.map((b) => `${b.label} ${breakdown[b.key]} (${share(b.key)}%)`).join(', ')
@@ -143,7 +143,7 @@ export function StatusBreakdownBar({ breakdown }: { breakdown: StatusBreakdown }
             <YAxis type="category" hide />
             <Tooltip content={(props) => <BreakdownTooltip {...props} total={total} />} shared={false} cursor={false} isAnimationActive={false} />
             {BREAKDOWN.filter((b) => breakdown[b.key] > 0).map((b) => (
-              <Bar key={b.key} dataKey={b.key} stackId="whole" fill={b.fill} radius={4} stroke="#ffffff" strokeWidth={2} isAnimationActive={false}>
+              <Bar key={b.key} dataKey={b.key} stackId="whole" fill={b.fill} radius={2} stroke="#ffffff" strokeWidth={2} isAnimationActive={false}>
                 <LabelList dataKey={`${b.key}Share`} content={(props) => <ShareLabel {...props} ink={b.ink} />} />
               </Bar>
             ))}
@@ -154,8 +154,8 @@ export function StatusBreakdownBar({ breakdown }: { breakdown: StatusBreakdown }
         {BREAKDOWN.map((b) => (
           <li key={b.key} className="flex items-center gap-2">
             <b.icon className={cn('size-4 shrink-0', b.tone)} aria-hidden />
-            <span className="truncate text-slate-600">{b.label}</span>
-            <span className="ml-auto font-mono font-semibold text-ink">{breakdown[b.key]}</span>
+            <span className="text-slate-600">{b.label}</span>
+            <span className="ml-auto tabular-nums font-semibold text-ink">{breakdown[b.key]}</span>
           </li>
         ))}
       </ul>

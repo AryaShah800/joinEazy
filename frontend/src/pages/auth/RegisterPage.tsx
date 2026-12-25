@@ -106,7 +106,7 @@ export function RegisterPage() {
       </GoogleAuth>
       <p className="mt-6 text-center text-sm text-muted">
         Already registered?{' '}
-        <Link to="/login" className="inline-flex min-h-10 items-center font-semibold text-indigo-700 hover:underline">
+        <Link to="/login" className="inline-flex min-h-10 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-ink">
           Sign in
         </Link>
       </p>

@@ -3,7 +3,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useCurrentUser, useAuth } from '@/auth/context'
-import { CourseMark } from '@/components/CourseIdentity'
+import { CourseCode } from '@/components/CourseIdentity'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { Mono } from '@/components/ui/misc'
@@ -28,18 +28,12 @@ function useSidebarCourses(role: User['role']) {
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-    isActive ? 'bg-white/15 font-semibold text-white' : 'text-slate-200 hover:bg-white/10 hover:text-white',
+    'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+    isActive ? 'bg-[#344361] font-semibold text-white' : 'text-slate-200 hover:bg-[#263657] hover:text-white',
   )
 
-function RoleBadge({ role }: { role: User['role'] }) {
-  return role === 'ADMIN' ? (
-    <span className="rounded-md bg-indigo-100 text-indigo-800 px-2 py-0.5 text-xs font-semibold">Professor</span>
-  ) : (
-    <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-600/15 ring-inset">
-      Student
-    </span>
-  )
+function RoleLabel({ role }: { role: User['role'] }) {
+  return <span className="text-[13px] font-medium">{role === 'ADMIN' ? 'Professor' : 'Student'}</span>
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -53,8 +47,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Logo inverse />
         {onNavigate && <Button size="icon" variant="ghost" className="text-white" aria-label="Close navigation" onClick={onNavigate}><X /></Button>}
       </div>
-      <nav className="flex-1 overflow-y-auto px-3" aria-label="Main">
-        <div className="mx-3 mt-4 mb-3 flex items-center justify-between"><p className="eyebrow text-slate-300">Workspace</p><RoleBadge role={user.role} /></div>
+      <nav className="flex-1 overflow-y-auto px-3 pt-2" aria-label="Main">
         <NavLink to={home.to} end onClick={onNavigate} className={navLinkClass}>
           <LayoutDashboard className="size-[18px]" aria-hidden />
           {home.label}
@@ -64,9 +57,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             {courses.map((course) => (
               <li key={course.id}>
                 <NavLink to={`${home.to}/courses/${course.id}`} onClick={onNavigate} className={navLinkClass}>
-                  <CourseMark code={course.code} className="size-8 ring-1 ring-white/20" />
                   <span className="min-w-0">
-                    <Mono className="block text-[0.6875rem] font-medium text-slate-300">{course.code}</Mono>
+                    <CourseCode code={course.code} />
                     <span className="mt-0.5 block text-[13px] leading-snug">{course.title}</span>
                   </span>
                 </NavLink>
@@ -77,11 +69,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
       <div className="border-t border-white/15 p-3">
         <div className="flex items-center gap-2.5 px-1.5 py-1">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-800">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-navy">
             {initials(user.fullName)}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-white">{user.fullName}</p>
+            <div className="mb-0.5 text-slate-300"><RoleLabel role={user.role} /></div>
             {user.studentCode ? (
               <Mono className="text-xs text-slate-300">{user.studentCode}</Mono>
             ) : (
@@ -116,7 +109,7 @@ export function AppShell() {
           </DialogPrimitive.Trigger>
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-slate-900/40 transition-opacity data-[state=closed]:opacity-0 starting:opacity-0" />
-            <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white shadow-xl transition-transform duration-200 focus:outline-none starting:-translate-x-full">
+            <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-navy transition-transform duration-200 focus:outline-none starting:-translate-x-full">
               <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
               <DialogPrimitive.Description className="sr-only">Main navigation and account</DialogPrimitive.Description>
               <SidebarContent onNavigate={() => setDrawerOpen(false)} />
@@ -124,7 +117,7 @@ export function AppShell() {
           </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
         <Logo />
-        <div className="ml-auto"><RoleBadge role={user.role} /></div>
+        <div className="ml-auto"><RoleLabel role={user.role} /></div>
       </header>
 
       <main className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
@@ -158,11 +151,11 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-[29px] leading-tight font-bold tracking-[-0.04em] text-ink sm:text-[36px]">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions ? (
-        <div className="flex shrink-0 items-center gap-3 lg:gap-6">
+        <div className="flex flex-wrap items-center gap-3 lg:gap-6">
           {showDate && <Today />}
           {actions}
         </div>

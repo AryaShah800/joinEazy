@@ -4,6 +4,10 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
+  /* Cap large surfaces, including the standalone session error screen, at 8px. */
+  --radius-xl: var(--radius-lg);
+  --radius-2xl: var(--radius-lg);
+
   --color-page: var(--color-slate-50);
   --color-line: var(--color-slate-200);
   --color-ink: #15213e;
@@ -16,7 +20,7 @@
   --color-submitted: var(--color-emerald-600);
   --color-pending: var(--color-amber-500);
   --color-overdue: var(--color-rose-600);
-  --color-progress: var(--color-indigo-500);
+  --color-progress: var(--color-indigo-600);
   --color-idle: var(--color-slate-300);
 
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
@@ -38,24 +42,10 @@
       stroke-dashoffset: 1;
     }
   }
-  --animate-pop: pop 240ms var(--ease-out-soft) backwards;
-  @keyframes pop {
-    from {
-      opacity: 0;
-      transform: scale(0.7);
-    }
-  }
   --animate-fill: fill 260ms var(--ease-out-soft) backwards;
   @keyframes fill {
     from {
       transform: scaleX(0);
-    }
-  }
-  --animate-rise: rise 200ms var(--ease-out-soft) backwards;
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
     }
   }
 }
@@ -63,22 +53,21 @@
 @layer base {
   html {
     @apply bg-page text-ink antialiased;
+    scroll-padding-top: 4.5rem;
     font-feature-settings: 'cv11', 'ss01';
   }
 
   body {
     @apply min-h-dvh font-sans text-sm;
+    overflow-wrap: anywhere;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-indigo-600;
   }
-}
 
-@layer base {
-  body { overflow-wrap: anywhere; }
+  a, button, select, th, td { @apply transition-colors duration-150; }
   button:enabled, [role="tab"] { cursor: pointer; }
-  html { scroll-padding-top: 4.5rem; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation: none !important;
@@ -89,33 +78,42 @@
 }
 
 @layer components {
-  .course-blue { --accent: #2859ae; --paper: #e5efff; }
-  .course-violet { --accent: #70489f; --paper: #f1eafe; }
-  .course-ocean { --accent: #126886; --paper: #def3fa; }
-  .course-slate { --accent: #43526c; --paper: #e9edf5; }
-  .course-cover {
-    @apply relative isolate overflow-hidden bg-(--paper) p-5 text-(--accent);
+  .course-blue { --accent: #2859ae; --light: #adcaff; }
+  .course-violet { --accent: #70489f; --light: #dbc2ff; }
+  .course-ocean { --accent: #126886; --light: #91ddef; }
+  .course-slate { --accent: #43526c; --light: #ccd6ea; }
+  .course-code {
+    @apply font-bold text-(--accent) tabular-nums;
   }
+  .on-dark .course-code { color: var(--light); }
   .surface {
-    @apply min-w-0 rounded-2xl border border-line bg-white;
-    box-shadow: 0 1px 2px #16274708, 0 5px 14px -8px #1627471a;
+    @apply min-w-0 rounded-lg border border-line bg-white;
   }
-  .course-card {
-    @apply flex h-full flex-col overflow-hidden transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5;
-  }
-  .course-card:hover {
-    box-shadow: 0 12px 24px -10px #1627472b;
+  .row-link {
+    @apply flex min-w-0 items-center gap-3 py-4 hover:bg-slate-100 sm:gap-4;
   }
   .on-dark :focus-visible {
     @apply outline-white;
   }
-  .eyebrow {
-    @apply flex items-center gap-2 text-[11px] font-bold tracking-[0.12em] text-muted uppercase;
+  .page-title {
+    @apply text-[28px] leading-tight font-bold sm:text-4xl;
   }
   .section-heading {
-    @apply flex items-center gap-2.5 text-lg font-bold tracking-[-0.03em] [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-indigo-600;
+    @apply text-xl leading-snug font-semibold;
   }
   .workspace-grid {
-    @apply grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem];
+    @apply grid grid-cols-1 items-start gap-8 xl:gap-10 xl:grid-cols-[minmax(0,1fr)_22rem];
   }
+}
+
+/* Keep Sonner’s dismiss control within the toast, including on narrow screens. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  @apply border-line pr-14 font-sans text-ink shadow-none;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
+  @apply top-1/2 right-1 left-auto size-10 rounded-sm border-0;
+  transform: translateY(-50%);
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button]:focus-visible {
+  @apply outline-2 -outline-offset-2 outline-indigo-600 shadow-none;
 }

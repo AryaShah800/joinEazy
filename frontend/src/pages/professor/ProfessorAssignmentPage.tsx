@@ -1,10 +1,10 @@
-import { Crown, ExternalLink, Pencil, UserRound, UsersRound } from 'lucide-react'
+import { Crown, ExternalLink, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { CourseMark } from '@/components/CourseIdentity'
+import { CourseCode } from '@/components/CourseIdentity'
 import { PageHeader } from '@/components/layout/AppShell'
 import { BackLink, LoadError } from '@/components/PageState'
-import { SegmentedProgress, StatusBadge, StatusLegend, TypeBadge, type Segment } from '@/components/status'
+import { SegmentedProgress, StatusBadge, StatusLegend, WorkType, type Segment } from '@/components/status'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Mono, Panel, Skeleton } from '@/components/ui/misc'
 import { AssignmentFormDialog } from '@/features/professor/AssignmentFormDialog'
@@ -29,7 +29,7 @@ export function ProfessorAssignmentPage() {
       <>
         <Skeleton className="mb-4 h-5 w-40" />
         <Skeleton className="mb-6 h-14 w-2/3" />
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-64" />
       </>
     )
   }
@@ -45,7 +45,7 @@ export function ProfessorAssignmentPage() {
 
   return (
     <>
-      <BackLink to={`/professor/courses/${course.id}?tab=assignments`}><CourseMark code={course.code} className="size-7 rounded-lg" />{course.title}</BackLink>
+      <BackLink to={`/professor/courses/${course.id}?tab=assignments`}><CourseCode code={course.code} />{course.title}</BackLink>
       <PageHeader
         title={assignment.title}
         actions={
@@ -58,15 +58,15 @@ export function ProfessorAssignmentPage() {
         }
       />
       <div className="workspace-grid">
-        <Panel>
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
-            <h2 className="section-heading">{isGroup ? <UsersRound /> : <UserRound />}{isGroup ? 'Group' : 'Student'} submissions</h2>
-            <Mono className="text-sm text-slate-600">{counts.SUBMITTED}/{total} submitted</Mono>
+        <section className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="section-heading">{isGroup ? 'Group' : 'Student'} submissions</h2>
+            <span className="text-muted"><Mono>{counts.SUBMITTED}/{total}</Mono> submitted</span>
           </div>
-          <div className="flex flex-wrap gap-2 border-b border-line px-5 py-4" role="group" aria-label="Filter by status">
-            <FilterChip label="All" count={total} active={!status} onClick={() => setStatus(null)} />
+          <div className="flex flex-wrap gap-2 border-b border-line py-4" role="group" aria-label="Filter by status">
+            <StatusFilter label="All" count={total} active={!status} onClick={() => setStatus(null)} />
             {STATUSES.map((s) => (
-              <FilterChip key={s} status={s} label={STATUS_META[s].label} count={counts[s]} active={status === s} onClick={() => setStatus(s)} />
+              <StatusFilter key={s} status={s} label={STATUS_META[s].label} count={counts[s]} active={status === s} onClick={() => setStatus(s)} />
             ))}
           </div>
           {rows.length === 0 ? (
@@ -76,12 +76,12 @@ export function ProfessorAssignmentPage() {
               {rows.map((row) => <SubmissionItem key={row.ownerId} row={row} />)}
             </ul>
           )}
-        </Panel>
+        </section>
 
-        <aside className="space-y-5">
+        <aside className="space-y-8">
           <Panel className="space-y-4 p-5">
             <h2 className="section-heading">Progress</h2>
-            <p className="text-3xl font-bold tracking-tight">{total ? `${Math.round((100 * counts.SUBMITTED) / total)}%` : '—'}</p>
+            <p className="text-3xl font-bold tabular-nums">{total ? `${Math.round((100 * counts.SUBMITTED) / total)}%` : '—'}</p>
             <SegmentedProgress
               unit={isGroup ? 'groups' : 'students'}
               segments={STATUSES.toReversed().flatMap((s) =>
@@ -90,12 +90,12 @@ export function ProfessorAssignmentPage() {
             />
             <StatusLegend statuses={STATUSES.filter((s) => counts[s] > 0)} />
           </Panel>
-          <Panel className="p-5">
+          <section>
             <h2 className="section-heading mb-4">Assignment brief</h2>
             <dl className="space-y-3 text-sm">
               <div>
                 <dt className="text-muted">Submission type</dt>
-                <dd className="mt-1"><TypeBadge type={assignment.submissionType} /></dd>
+                <dd className="mt-1"><WorkType type={assignment.submissionType} /></dd>
               </div>
               <div>
                 <dt className="text-muted">Due</dt>
@@ -113,7 +113,7 @@ export function ProfessorAssignmentPage() {
                 <dd className="mt-0.5 whitespace-pre-line text-slate-700">{assignment.description}</dd>
               </div>
             </dl>
-          </Panel>
+          </section>
         </aside>
       </div>
       <AssignmentFormDialog courseId={course.id} open={editing} onOpenChange={setEditing} assignment={assignment} typeLocked={counts.SUBMITTED + counts.ACKNOWLEDGED > 0} />
@@ -121,7 +121,7 @@ export function ProfessorAssignmentPage() {
   )
 }
 
-function FilterChip({ status, label, count, active, onClick }: { status?: OwedStatus; label: string; count: number; active: boolean; onClick: () => void }) {
+function StatusFilter({ status, label, count, active, onClick }: { status?: OwedStatus; label: string; count: number; active: boolean; onClick: () => void }) {
   const Icon = status && STATUS_META[status].icon
   return (
     <button
@@ -129,19 +129,19 @@ function FilterChip({ status, label, count, active, onClick }: { status?: OwedSt
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2 text-xs font-medium transition-colors',
-        active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors',
+        active ? 'border-navy bg-navy text-white' : 'border-slate-500 bg-white text-slate-700 hover:border-ink hover:bg-slate-100',
       )}
     >
-      {Icon && <Icon size={14} aria-hidden />}
-      {label} <span className={cn('font-mono text-xs', active ? 'text-indigo-100' : 'text-muted')}>{count}</span>
+      {Icon && status && <Icon size={14} className={active ? undefined : cn(STATUS_META[status].badge, 'bg-transparent')} aria-hidden />}
+      {label} <span className="tabular-nums">{count}</span>
     </button>
   )
 }
 
 function SubmissionItem({ row }: { row: SubmissionRow }) {
   return (
-    <li className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-base font-semibold">
           {row.ownerName} {row.studentCode && <Mono className="ml-1 text-xs font-normal text-muted">{row.studentCode}</Mono>}
@@ -174,10 +174,10 @@ function SubmissionItem({ row }: { row: SubmissionRow }) {
 
 function NoRows({ detail: { assignment }, filtered, onClear }: { detail: AssignmentDetail; filtered: boolean; onClear: () => void }) {
   if (filtered) {
-    return <EmptyState icon={<UsersRound />} title="Nothing with this status" action={<Button variant="secondary" onClick={onClear}>Show all</Button>} />
+    return <EmptyState title="Nothing with this status" action={<Button variant="secondary" onClick={onClear}>Show all</Button>} />
   }
   return (
-    <EmptyState icon={<UsersRound />} title={assignment.submissionType === 'GROUP' ? 'No groups yet' : 'No students yet'}>
+    <EmptyState title={assignment.submissionType === 'GROUP' ? 'No groups yet' : 'No students yet'}>
       {assignment.submissionType === 'INDIVIDUAL'
         ? 'Students get this assignment as soon as they enrol.'
         : assignment.targetType === 'ALL'
