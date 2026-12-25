@@ -71,6 +71,12 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
   const joinedAfter = submission.status === 'NOT_ASSIGNED'
   const percent = [submission.acknowledgedAt, submission.confirmedAt].filter(Boolean).length * 50
 
+  const note =
+    submission.status === 'NO_GROUP' ? 'You’re not in a group yet.'
+    : joinedAfter ? 'It doesn’t count towards your progress.'
+    : !done && submission.acknowledgedAt && submission.canSubmit && !submission.acknowledgedByMe ? 'You’re the new leader. Acknowledge the upload again.'
+    : null
+
   // A member watching the page is told when their leader finishes.
   const wasDone = useRef(done)
   useEffect(() => {
@@ -96,7 +102,7 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
               </div>
             )}
           </div>
-          <p className="mt-1.5 leading-relaxed text-slate-700">{prompt()}</p>
+          {note && <p className="mt-1.5 leading-relaxed text-slate-700">{note}</p>}
         </div>
       </div>
       {submission.status === 'NO_GROUP' ? (
@@ -117,7 +123,7 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
       {submission.status !== 'NO_GROUP' && !joinedAfter && !done && !submission.canSubmit && (
         <p className="flex items-center gap-3 border-t border-line px-5 py-4 text-slate-700 sm:px-7">
           <Hourglass className="size-4 shrink-0 text-indigo-600" aria-hidden />
-          Only {leader?.fullName ?? 'your group leader'} can sign off. This page updates when they do.
+          Only {leader?.fullName ?? 'your group leader'} can sign off.
         </p>
       )}
       {submission.canSubmit && !joinedAfter && (
@@ -125,17 +131,6 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
       )}
     </Panel>
   )
-
-  function prompt() {
-    if (submission.status === 'NO_GROUP') return 'This is group work. Create or join a group before you can submit.'
-    if (joinedAfter) return `${submission.confirmedBy?.fullName ?? 'The leader'} confirmed it before you were in the group, so it doesn’t count for or against you.`
-    if (done) return submission.isLate ? 'It was confirmed after the deadline, so it’s marked late.' : 'Your professor can see the confirmed submission.'
-    if (submission.acknowledgedAt && submission.canSubmit && !submission.acknowledgedByMe) return 'As the new leader, acknowledge the upload again before confirming.'
-    if (submission.acknowledgedAt) return submission.canSubmit ? 'The upload is acknowledged. Confirm to finish.' : 'The upload is acknowledged. One step left.'
-    return isGroup
-      ? submission.canSubmit ? 'Upload your group’s work to OneDrive, then sign off for everyone.' : 'Upload your part to OneDrive. Your leader signs off for the group.'
-      : 'Upload your work to OneDrive, then sign it off here.'
-  }
 }
 
 /** The leader's sign-off counts for everyone, so each member's row shows the same state. */
@@ -148,7 +143,6 @@ function GroupStatus({ detail: { group, assignment } }: { detail: StudentAssignm
   return (
     <section>
       <h2 className="section-heading">{group.name}</h2>
-      <p className="mt-1 text-[13px] text-muted">The leader’s sign-off counts for every member.</p>
       <ul className="mt-3 divide-y divide-line">
         {group.members.map((m) => (
           <li key={m.userId} className="flex items-center gap-3 py-3 last:pb-0">

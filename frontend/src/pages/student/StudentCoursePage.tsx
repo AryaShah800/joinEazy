@@ -50,13 +50,11 @@ export function StudentCoursePage() {
   )
 }
 
-function Assignments({ data: { course, group, totals, assignments } }: { data: StudentCourse }) {
+function Assignments({ data: { group, totals, assignments } }: { data: StudentCourse }) {
   if (!assignments.length) {
     return (
       <Panel>
-        <EmptyState title="No assignments yet">
-          When {course.professor.fullName} posts work for this course, it shows up here.
-        </EmptyState>
+        <EmptyState title="No assignments yet" />
       </Panel>
     )
   }
@@ -77,7 +75,7 @@ function Assignments({ data: { course, group, totals, assignments } }: { data: S
       <div className="space-y-9">
         {needsGroup && (
           <div className="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-muted">To submit group work, create a group or ask a classmate to add you.</p>
+            <p className="text-muted">You’re not in a group yet.</p>
             <Button size="sm" asChild>
               <Link to="?tab=group">Set up your group</Link>
             </Button>

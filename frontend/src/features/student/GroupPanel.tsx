@@ -44,7 +44,6 @@ function CreateGroup({ courseId }: { courseId: string }) {
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <Panel className="p-5 sm:p-6">
           <h2 className="section-heading">Create a group</h2>
-          <p className="mt-1 text-sm text-muted">You’ll be the group leader. You can add classmates and sign off on assignments for the group.</p>
           <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
             <Field label="Group name" error={error}>
               {(props) => (
@@ -65,12 +64,11 @@ function CreateGroup({ courseId }: { courseId: string }) {
           </form>
         </Panel>
         <section className="lg:pt-6">
-          <h2 className="section-heading">Joining an existing group?</h2>
-          <p className="mt-1 text-sm text-muted">Ask any member of that group to add you with your student ID.</p>
+          <h2 className="section-heading">Join a group</h2>
+          <p className="mt-1 text-sm text-muted">Share your student ID</p>
           <Mono className="mt-2 block text-base font-semibold">
             {user.studentCode}
           </Mono>
-          <p className="mt-4 text-sm text-muted">Once they add you, this page shows your group.</p>
         </section>
       </div>
   )
@@ -80,6 +78,8 @@ function GroupDetails({ group, submittedCount }: { group: Group; submittedCount:
   const user = useCurrentUser()
   const me = group.members.find((m) => m.userId === user.id)
   const isLeader = me?.memberRole === 'LEADER'
+  // Members come leader first, then by when they joined, which is also the order of succession.
+  const nextLeader = group.members.find((m) => m.userId !== user.id)
   const removeMember = useRemoveMember(group.id)
   const [pendingRemoval, setPendingRemoval] = useState<GroupMember | null>(null)
   const leaving = pendingRemoval?.userId === user.id
@@ -159,14 +159,14 @@ function GroupDetails({ group, submittedCount }: { group: Group; submittedCount:
             <div className="space-y-3">
               {submittedCount > 0 && (
                 <p className="font-medium text-ink">
-                  You’ll lose credit for {submittedCount} submitted {submittedCount === 1 ? 'assignment' : 'assignments'}. That work stays with {group.name}, and rejoining later doesn’t bring your credit back.
+                  You’ll lose credit for {submittedCount} submitted {submittedCount === 1 ? 'assignment' : 'assignments'}, even if you rejoin.
                 </p>
               )}
-              {isLeader && group.members.length > 1 && <p>Leadership passes to the member who joined earliest.</p>}
-              <p>You’ll need to join or create another group before you can submit group work here.</p>
+              {isLeader && nextLeader && <p>{nextLeader.fullName} becomes the leader.</p>}
+              {!submittedCount && <p>You can’t submit group work here until you’re in another group.</p>}
             </div>
           ) : (
-            'They’ll lose credit for work this group has submitted, and adding them again doesn’t bring it back. The submissions stay with the group.'
+            'They’ll lose credit for work this group has submitted, even if you add them again.'
           )
         }
         confirmLabel={leaving ? 'Leave group' : 'Remove member'}
@@ -199,7 +199,6 @@ function AddMemberForm({ groupId }: { groupId: string }) {
   return (
     <Panel className="h-fit p-5">
       <h2 className="section-heading">Add a member</h2>
-      <p className="mt-1 text-sm text-muted">Any member can add classmates enrolled in this course who aren’t in a group yet. Work you’ve already submitted won’t count for them.</p>
       <form onSubmit={onSubmit} className="mt-4 space-y-3" noValidate>
         <Field label="Email or student ID" error={error}>
           {(props) => (

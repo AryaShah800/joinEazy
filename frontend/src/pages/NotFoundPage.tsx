@@ -10,7 +10,6 @@ export function NotFoundPage() {
       <Logo />
       <div>
         <h1 className="text-xl font-semibold">This page doesn’t exist</h1>
-        <p className="mt-1 text-sm text-muted">Check the address, or go back to your workspace.</p>
       </div>
       <Button asChild>
         <Link to="/">Go to my workspace</Link>

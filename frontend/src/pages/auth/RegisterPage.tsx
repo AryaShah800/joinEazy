@@ -66,7 +66,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Create a student account" subtitle="Enrol in courses, join a group and submit your work.">
+    <AuthLayout title="Create a student account">
       <GoogleAuth text="signup_with">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Full name" error={errors.fullName}>
@@ -84,9 +84,9 @@ export function RegisterPage() {
             />
           )}
         </Field>
-        <Field label="Student ID" error={errors.studentCode} hint="As printed on your ID card, for example ST-201.">
+        <Field label="Student ID" error={errors.studentCode}>
           {(props) => (
-            <Input {...props} className="font-mono uppercase" value={input.studentCode} onChange={set('studentCode')} />
+            <Input {...props} className="font-mono uppercase" placeholder="ST-201" value={input.studentCode} onChange={set('studentCode')} />
           )}
         </Field>
         <Field label="Password" error={errors.password} hint="At least 8 characters.">

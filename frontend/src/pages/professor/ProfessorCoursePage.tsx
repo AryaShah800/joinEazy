@@ -49,9 +49,7 @@ export function ProfessorCoursePage() {
       />
       {kpis.assignments === 0 ? (
         <Panel>
-          <EmptyState title="No assignments yet" action={newAssignment}>
-            Set individual work for every student, or group work that each group’s leader signs off.
-          </EmptyState>
+          <EmptyState title="No assignments yet" action={newAssignment} />
         </Panel>
       ) : (
         <Tabs value={tab} onValueChange={(value) => setParams(value === 'overview' ? {} : { tab: value }, { replace: true })}>

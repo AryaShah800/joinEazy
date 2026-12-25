@@ -16,7 +16,7 @@ export function Activity({ entries, title }: { entries: ActivityEntry[]; title: 
   return (
     <section>
       <h2 className="section-heading">{title}</h2>
-      {!recent.length && <p className="mt-3 text-muted">Activity starts when someone acknowledges an upload.</p>}
+      {!recent.length && <p className="mt-3 text-muted">No activity yet</p>}
       <ol className="mt-4 space-y-4">
         {recent.map((event) => (
           <li key={event.id} className="relative flex gap-3 before:absolute before:top-6 before:bottom-[-0.75rem] before:left-2 before:w-px before:bg-line last:before:hidden">

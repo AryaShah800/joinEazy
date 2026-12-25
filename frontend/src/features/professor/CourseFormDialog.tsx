@@ -54,7 +54,7 @@ function CourseForm({ onCancel }: { onCancel: () => void }) {
   }
 
   return (
-    <DialogContent title="New course" description="Students can enrol as soon as you create it.">
+    <DialogContent title="New course">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <Field label="Course code" error={errors.code}>
           {(p) => <Input {...p} value={input.code} maxLength={12} placeholder="CS301" className="uppercase placeholder:normal-case" onChange={(e) => set('code', e.target.value)} />}

@@ -62,9 +62,7 @@ export function StudentCoursesPage() {
               </ul>
             </section>
           ) : (
-            <EmptyState title="Enrol in your first course">
-              Choose a course below to see its assignments.
-            </EmptyState>
+            <EmptyState title="Enrol in your first course" />
           )}
           <Upcoming items={remaining.slice(0, 5)} />
           {data.available.length > 0 && (

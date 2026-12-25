@@ -74,9 +74,6 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
     >
       {step === 1 ? (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
-            Upload {groupName ? 'your group’s' : 'your'} work first. Files stay in OneDrive. Joineazy records the sign-off.
-          </p>
           <Button variant="secondary" asChild>
             <a href={assignment.onedriveUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink />
@@ -128,11 +125,10 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
               maxLength={500}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="For example, which file is the final version."
             />
           </div>
           <p className="text-[13px] text-muted">
-            {groupName ? `This submits the work for everyone in ${groupName}.` : 'This submits your work.'} It can’t be undone.
+            You can’t undo this.
           </p>
         </div>
       )}

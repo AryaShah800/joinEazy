@@ -35,7 +35,6 @@ export function SignOffSteps({ submission, action }: { submission: StudentAssign
                 </p>
               )}
               {active && action}
-              {!active && !complete && <p className="mt-1 text-[13px] text-muted">After the upload is acknowledged</p>}
             </div>
           </li>
         )

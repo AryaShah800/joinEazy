@@ -33,9 +33,7 @@ export function ProfessorCoursesPage() {
         <LoadError error={error} what="course list" home="/professor" onRetry={refetch} />
       ) : data.courses.length === 0 ? (
         <Panel>
-          <EmptyState title="Create your first course" action={newCourse}>
-            Once you create a course, students can enrol and you can add assignments.
-          </EmptyState>
+          <EmptyState title="Create your first course" action={newCourse} />
         </Panel>
       ) : (
         <div className="space-y-9 sm:space-y-10">
@@ -79,7 +77,7 @@ function NeedsAttention({ courses }: { courses: TaughtCourse[] }) {
     <section>
       <h2 className="section-heading mb-3">Needs attention</h2>
       {!issues.length ? (
-        <p className="text-muted">No overdue work or unfinished confirmations.</p>
+        <p className="text-muted">Nothing right now</p>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
           {issues.map((course) => (

@@ -176,13 +176,5 @@ function NoRows({ detail: { assignment }, filtered, onClear }: { detail: Assignm
   if (filtered) {
     return <EmptyState title="Nothing with this status" action={<Button variant="secondary" onClick={onClear}>Show all</Button>} />
   }
-  return (
-    <EmptyState title={assignment.submissionType === 'GROUP' ? 'No groups yet' : 'No students yet'}>
-      {assignment.submissionType === 'INDIVIDUAL'
-        ? 'Students get this assignment as soon as they enrol.'
-        : assignment.targetType === 'ALL'
-          ? 'Groups get this assignment as soon as students form them.'
-          : 'Edit the assignment to choose which groups it’s for.'}
-    </EmptyState>
-  )
+  return <EmptyState title={assignment.submissionType === 'GROUP' ? 'No groups yet' : 'No students yet'} />
 }

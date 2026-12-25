@@ -32,7 +32,7 @@ export function Attention({ overview }: { overview: CourseOverview }) {
             <StatusBadge status={row.status} isLate={row.isLate} />
           </Link>
         ))}
-        {!issues.length && !ungrouped.length && <p className="pt-3 text-muted">Everyone has a group. No overdue work or unfinished confirmations.</p>}
+        {!issues.length && !ungrouped.length && <p className="pt-3 text-muted">Nothing right now</p>}
       </div>
       {ungrouped.length > 0 && (
         <Link to="?tab=tracking&view=ungrouped" className="flex items-center justify-between gap-3 border-t border-line pt-3 hover:bg-slate-100 focus-visible:-outline-offset-2">

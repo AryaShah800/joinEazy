@@ -65,7 +65,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign in to Joineazy" subtitle="Use your email or try a demo account.">
+    <AuthLayout title="Sign in to Joineazy">
       {slow && (
         <div role="status" className="mb-5 flex gap-3 border-b border-line pb-4 text-muted">
           <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -92,7 +92,7 @@ export function LoginPage() {
 
       <div className="my-6 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-line" />
-        or sign in with email
+        or
         <span className="h-px flex-1 bg-line" />
       </div>
 
@@ -118,7 +118,6 @@ export function LoginPage() {
             <Input
               {...props}
               type="password"
-              placeholder="Enter your password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => {

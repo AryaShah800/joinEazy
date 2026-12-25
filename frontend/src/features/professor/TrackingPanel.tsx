@@ -155,13 +155,10 @@ export function TrackingPanel({ overview }: { overview: CourseOverview }) {
           </div>
           <Panel>
             <Legend />
-            <p className="px-4 pb-3 text-xs text-muted sm:hidden">Scroll sideways to see more assignments.</p>
             <div className="border-t border-line">
               <TabsContent value="groups">
                 {overview.groupMatrix.length === 0 || !groupWork.length ? (
-                  <EmptyState title={groupWork.length ? 'No groups yet' : 'No group work yet'}>
-                    {groupWork.length ? 'Students form groups from the course page.' : 'Individual assignments are listed by student.'}
-                  </EmptyState>
+                  <EmptyState title={groupWork.length ? 'No groups yet' : 'No group work yet'} />
                 ) : (
                   <Matrix
                     assignments={groupWork}

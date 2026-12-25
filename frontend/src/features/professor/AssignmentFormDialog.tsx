@@ -107,13 +107,12 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
   return (
     <DialogContent
       title={editing ? 'Edit assignment' : 'New assignment'}
-      description={editing ? 'Changes apply right away for everyone it’s assigned to.' : 'Students see it as soon as you publish.'}
       className="max-w-xl"
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <Field label="Title" error={errors.title}>
           {(p) => (
-            <Input {...p} value={title} maxLength={120} placeholder="For example, Database Schema Design" onChange={(e) => (setTitle(e.target.value), clear('title'))} />
+            <Input {...p} value={title} maxLength={120} placeholder="Database Schema Design" onChange={(e) => (setTitle(e.target.value), clear('title'))} />
           )}
         </Field>
         <Field label="Description" error={errors.description}>
@@ -152,10 +151,10 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
           name="submissionType"
           value={submissionType}
           disabled={typeLocked}
-          hint={typeLocked ? 'Locked, because someone has already started submitting.' : undefined}
+          hint={typeLocked ? 'Locked after the first submission' : undefined}
           options={[
-            ['GROUP', 'Group', 'Each group’s leader signs off.'],
-            ['INDIVIDUAL', 'Individual', 'Every student signs off their own.'],
+            ['GROUP', 'Group'],
+            ['INDIVIDUAL', 'Individual'],
           ]}
           onChange={setSubmissionType}
         />
@@ -167,8 +166,8 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
             name="targetType"
             value={targetType}
             options={[
-              ['ALL', 'All groups', 'Includes groups formed later.'],
-              ['SPECIFIC_GROUPS', 'Specific groups', 'Only the groups you select.'],
+              ['ALL', 'All groups'],
+              ['SPECIFIC_GROUPS', 'Specific groups'],
             ]}
             onChange={(value) => (setTargetType(value), clear('groupIds'))}
           />
@@ -181,7 +180,7 @@ function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId
                   <Skeleton className="h-5" />
                 </div>
               ) : !groups.data?.length ? (
-                <p className="p-3 text-sm text-muted">No groups exist yet. Use “All groups” so new groups get it automatically.</p>
+                <p className="p-3 text-sm text-muted">No groups yet</p>
               ) : (
                 <ul className="max-h-48 divide-y divide-line overflow-y-auto">
                   {groups.data.map((g) => (
@@ -226,7 +225,7 @@ function RadioOptions<T extends string>({ legend, name, value, options, onChange
   legend: string
   name: string
   value: T
-  options: [value: T, label: string, hint: string][]
+  options: [value: T, label: string][]
   onChange: (value: T) => void
   disabled?: boolean
   hint?: string
@@ -235,7 +234,7 @@ function RadioOptions<T extends string>({ legend, name, value, options, onChange
     <fieldset disabled={disabled}>
       <legend className="mb-1.5 text-sm font-medium text-slate-700">{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
-        {options.map(([option, label, description]) => (
+        {options.map(([option, label]) => (
           <label
             key={option}
             className={cn(
@@ -244,10 +243,7 @@ function RadioOptions<T extends string>({ legend, name, value, options, onChange
             )}
           >
             <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="mt-0.5 size-4 shrink-0 accent-indigo-600" />
-            <span>
-              <span className="block font-medium text-ink">{label}</span>
-              <span className="text-muted">{description}</span>
-            </span>
+            <span className="font-medium text-ink">{label}</span>
           </label>
         ))}
       </div>

@@ -10,7 +10,6 @@ export function ErrorPage() {
       <Logo />
       <div>
         <h1 className="text-xl font-semibold">Something went wrong</h1>
-        <p className="mt-1 text-sm text-muted">Your submitted work is safe. Reload the page to carry on.</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={() => window.location.reload()}>Reload the page</Button>
