@@ -1,0 +1,195 @@
+.auth-page {
+  grid-template-rows: auto 1fr;
+}
+
+.auth-header {
+  display: grid;
+  grid-template-rows: 4.25rem auto;
+  min-width: 0;
+}
+
+.auth-header > span {
+  align-self: center;
+  padding-inline-start: max(1.25rem, 6.15vw, (100% - 400px) / 2);
+}
+
+.course-files {
+  --periwinkle: #bfceff;
+  display: grid;
+  color: var(--color-navy);
+  overflow: hidden;
+}
+
+.course-file {
+  --paper: var(--color-indigo-600);
+  color: white;
+}
+
+.course-file:nth-child(2) {
+  --paper: var(--periwinkle);
+  color: inherit;
+}
+
+.course-file:nth-child(3) {
+  --paper: #ffaf73;
+  color: inherit;
+}
+
+.file-tab {
+  position: relative;
+  background: var(--paper);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sloping shoulder between a file's tab and its body. */
+.file-tab svg {
+  position: absolute;
+  inset: 0 auto auto calc(100% - 1px);
+  color: var(--paper);
+}
+
+/* Fan the same tabs across the top on phones, leaving only the codes exposed. */
+@media (width < 48rem) {
+  .course-files {
+    --step: 1.14em;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: end;
+    font-size: clamp(1rem, 5.25vw, 1.25rem);
+    isolation: isolate;
+  }
+
+  .course-file {
+    position: relative;
+    z-index: 3;
+  }
+
+  .course-file:nth-child(2) {
+    z-index: 2;
+    margin-bottom: var(--step);
+  }
+
+  .course-file:nth-child(3) {
+    z-index: 1;
+    margin-bottom: calc(2 * var(--step));
+  }
+
+  .file-tab {
+    padding: 0.68em 0;
+    text-align: center;
+  }
+
+  .file-tab svg {
+    width: 1.2em;
+    height: calc(var(--step) + 1px);
+  }
+
+  .course-file:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(100% - 1.4em) 0 auto;
+    width: 1.8em;
+    background: var(--paper);
+    transform: skewX(-36deg);
+    transform-origin: top right;
+    border-top-left-radius: 0.4em;
+  }
+
+  .course-file::after {
+    content: '';
+    position: absolute;
+    inset: var(--step) auto 0 calc(100% - 1px);
+    width: 100vw;
+    background: var(--paper);
+  }
+
+  .file-deadline {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .auth-page {
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr) max(50%, 29rem);
+  }
+
+  .auth-header {
+    grid-template-rows: 1fr 5fr;
+    min-height: 34rem;
+  }
+
+  .auth-header > span {
+    padding-inline-start: 8%;
+  }
+
+  .course-files {
+    grid-template-rows: repeat(3, 1fr);
+  }
+
+  .course-file {
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .course-file:nth-child(2) {
+    background: var(--color-indigo-600);
+  }
+
+  .course-file:nth-child(3) {
+    background: var(--periwinkle);
+  }
+
+  .file-tab {
+    width: fit-content;
+    padding: 0.34em 0.22em 0.05em calc(8cqw - 0.04em);
+    font-size: min(15cqw, 40cqh);
+    letter-spacing: -0.045em;
+    box-shadow: 0 2px var(--paper);
+  }
+
+  .file-tab svg {
+    width: 1.45em;
+    height: calc(100% + 1px);
+  }
+
+  .file-deadline {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 2.5cqw;
+    padding: 0 8cqw 5cqh;
+    background: var(--paper);
+    font-size: clamp(1rem, 3cqw, 1.625rem);
+    font-weight: 570;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+  }
+
+  .file-deadline .font-mono {
+    font-size: clamp(0.8125rem, 2.2cqw, 1.125rem);
+    font-weight: 500;
+  }
+}
+
+@container (width < 30rem) {
+  .file-tab {
+    font-size: min(18cqw, 40cqh);
+  }
+
+  .file-deadline {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: min(4cqw, 6cqh);
+    font-size: clamp(1.125rem, 5.5cqw, 1.375rem);
+  }
+
+  .file-deadline > :first-child {
+    flex: none;
+    width: 100%;
+  }
+}

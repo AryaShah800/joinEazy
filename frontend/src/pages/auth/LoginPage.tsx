@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, ServerCog } from 'lucide-react'
+import { ArrowRight, GraduationCap, Presentation, ServerCog } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { pathAfterSignIn, useAuth } from '@/auth/context'
@@ -9,7 +9,6 @@ import { useSlowFlag } from '@/hooks/useSlowFlag'
 import { ApiError, apiFetch } from '@/lib/api'
 import { authInput, authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
-import { Portrait } from './Portrait'
 
 const DEMO = {
   professor: { email: 'prof@joineazy.edu', password: 'Prof@1234' },
@@ -76,18 +75,18 @@ export function LoginPage() {
     <div
       role="group"
       aria-label="Demo accounts"
-      className="relative mt-3 grid grid-cols-2 gap-3 after:absolute after:top-1/2 after:left-1/2 after:h-5 after:w-px after:-translate-y-1/2 after:bg-white/25"
+      className="mt-4 grid grid-cols-2 gap-1 border-t border-line pt-3"
     >
       {(['student', 'professor'] as const).map((role) => (
         <Button
           key={role}
           variant="ghost"
-          className="min-h-11 px-1 py-1.5 text-[13px] font-medium text-slate-200 hover:bg-white/10 hover:text-white active:bg-white/15 sm:text-sm [&_svg]:size-7"
+          className="min-h-11 gap-1.5 px-1 text-[13px] font-medium min-[375px]:gap-2 min-[375px]:text-sm [&_svg]:size-[18px] max-[350px]:[&_svg:not(.animate-spin)]:hidden"
           onClick={() => signInAsDemo(role)}
           loading={pending === role}
           disabled={pending !== null}
         >
-          {pending !== role && <Portrait role={role} />}
+          {pending !== role && (role === 'student' ? <GraduationCap aria-hidden /> : <Presentation aria-hidden />)}
           {role === 'student' ? 'Demo student' : 'Demo professor'}
         </Button>
       ))}
@@ -96,7 +95,7 @@ export function LoginPage() {
 
   return (
     <GoogleAuth notice={notice} demos={demos}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
         <Field label="Email" error={fieldErrors.email}>
           {(props) => (
             <Input

@@ -65,19 +65,19 @@ export function GoogleAuth({ text, children, demos, notice }: Props) {
         {children}
         <div className="[&>div]:mt-0">
           {/* GoogleButton renders nothing when unavailable and an empty slot while loading. */}
-          <span className="flex h-11 items-center gap-3 text-sm text-slate-300 last:hidden has-[+div:empty]:invisible">
-            <span className="h-px flex-1 bg-white/25" />
+          <span className="flex h-12 items-center gap-4 text-sm text-muted last:hidden has-[+div:empty]:invisible">
+            <span className="h-px flex-1 bg-line" />
             or
-            <span className="h-px flex-1 bg-white/25" />
+            <span className="h-px flex-1 bg-line" />
           </span>
           <GoogleButton text={text} onCredential={(credential) => void submit(credential)} />
         </div>
         {alert}
-        <p className="mt-2 text-center text-slate-300">
+        <p className="mt-2 text-center text-muted">
           {registering ? 'Already registered?' : 'New student?'}{' '}
           <Link
             to={registering ? '/login' : '/register'}
-            className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-white"
+            className="inline-flex min-h-11 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-indigo-700"
           >
             {registering ? 'Sign in' : 'Create an account'}
           </Link>
@@ -95,8 +95,8 @@ export function GoogleAuth({ text, children, demos, notice }: Props) {
 
   return (
     <AuthLayout title={step.needs === 'password' ? 'Link Google account' : 'Create a student account'}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <p role="status" className="text-slate-200">{step.message}</p>
+      <form key={step.needs} onSubmit={onSubmit} className="flex flex-col gap-4">
+        <p role="status" className="text-muted">{step.message}</p>
         <Field label={step.needs === 'password' ? 'Password' : 'Student ID'}>
           {(props) => (
             <Input
@@ -118,7 +118,7 @@ export function GoogleAuth({ text, children, demos, notice }: Props) {
           </Button>
           <Button
             variant="ghost"
-            className="min-h-11 text-slate-200 hover:bg-white/10 active:bg-white/15"
+            className="min-h-11"
             disabled={pending}
             onClick={() => {
               setStep(null)
