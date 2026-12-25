@@ -29,7 +29,7 @@ export function SubmissionSummary({ breakdown, percent, expected, studentCount }
           </h2>
           <Mono className="mt-1 block text-3xl font-bold">{breakdown.submitted}<span className="text-xl text-slate-300">/{expected}</span></Mono>
           <p className="mt-2 text-[13px] text-slate-200">
-            {studentCount === undefined ? 'submissions confirmed' : (
+            {studentCount === undefined ? 'submitted' : (
               <>{studentCount} {studentCount === 1 ? 'student' : 'students'}</>
             )}
           </p>

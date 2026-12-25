@@ -24,7 +24,7 @@ export function Activity({ entries, title }: { entries: ActivityEntry[]; title: 
               {event.upload ? <Upload size={16} className="text-muted" /> : <CheckCheck size={18} className="text-submitted" />}
             </span>
             <div className="text-[13px] leading-5 text-muted">
-              <p><strong className="font-semibold text-ink">{event.person}</strong> {event.upload ? 'acknowledged the upload' : 'confirmed submission'}{event.group && <> for {event.group}</>}</p>
+              <p><strong className="font-semibold text-ink">{event.person}</strong> {event.upload ? 'acknowledged the upload' : 'submitted'}{event.group && <> for {event.group}</>}</p>
               <p className="font-medium text-ink">{event.assignment}</p>
               <Mono className="text-xs">{formatDateTime(event.time)}</Mono>
             </div>

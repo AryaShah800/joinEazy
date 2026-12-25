@@ -77,7 +77,7 @@ test('deleting an assignment asks first', async ({ page }) => {
   await openCourse(page, 'CS301', 'Assignments')
   await page.getByRole('button', { name: 'Delete REST API Implementation' }).click()
   const confirm = page.getByRole('dialog')
-  await expect(confirm.getByText(/1 submission is already confirmed/)).toBeVisible()
+  await expect(confirm.getByText(/1 already submitted/)).toBeVisible()
   await confirm.getByRole('button', { name: 'Delete assignment' }).click()
   await expect(page.getByRole('link', { name: 'REST API Implementation' })).toHaveCount(0)
 })

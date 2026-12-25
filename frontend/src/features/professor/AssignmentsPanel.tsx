@@ -89,7 +89,7 @@ export function AssignmentsPanel({ overview }: { overview: CourseOverview }) {
         title={`Delete ${deleting?.title ?? 'assignment'}?`}
         description={
           deleting?.submitted
-            ? `${deleting.submitted} ${deleting.submitted === 1 ? 'submission is' : 'submissions are'} already confirmed. Those records are deleted too. Files in OneDrive aren’t touched.`
+            ? `${deleting.submitted} already submitted. ${deleting.submitted === 1 ? 'That record is' : 'Those records are'} deleted too. Files in OneDrive aren’t touched.`
             : 'Students will no longer see it. Files in OneDrive aren’t touched.'
         }
         confirmLabel="Delete assignment"

@@ -1,14 +1,23 @@
 import type { ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check, ExternalLink } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Mono } from '@/components/ui/misc'
 import { formatDateTime } from '@/lib/format'
 import type { StudentAssignment } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-export function SignOffSteps({ submission, action }: { submission: StudentAssignment['submission']; action?: ReactNode }) {
+export function OneDriveLink({ url }: { url: string }) {
+  return (
+    <Button variant="secondary" asChild>
+      <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />Open OneDrive folder</a>
+    </Button>
+  )
+}
+
+export function SignOffSteps({ assignment: { submission, onedriveUrl }, action }: { assignment: StudentAssignment; action?: ReactNode }) {
   const steps = [
-    { label: 'Upload acknowledged', todo: 'OneDrive upload', at: submission.acknowledgedAt, by: submission.acknowledgedBy },
-    { label: 'Submission confirmed', todo: 'Final sign-off', at: submission.confirmedAt, by: submission.confirmedBy },
+    { label: 'Upload acknowledged', todo: 'Upload to OneDrive', at: submission.acknowledgedAt, by: submission.acknowledgedBy },
+    { label: 'Submitted', todo: 'Confirm submission', at: submission.confirmedAt, by: submission.confirmedBy },
   ]
   const uploadReady = submission.canSubmit ? submission.acknowledgedByMe : submission.acknowledgedAt
   const current = uploadReady ? 1 : 0
@@ -27,14 +36,16 @@ export function SignOffSteps({ submission, action }: { submission: StudentAssign
               {complete ? <Check size={18} /> : i + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold">{complete ? label : todo}</p>
+              {/* The second step's button carries the same words. */}
+              {!(i === 1 && active && action) && <p className="text-base font-semibold">{complete ? label : todo}</p>}
               {complete && (
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
                   {by?.fullName}
                   <Mono className="text-xs"><time dateTime={at}>{formatDateTime(at)}</time></Mono>
                 </p>
               )}
-              {active && action}
+              {i === 0 && <div className="mt-3"><OneDriveLink url={onedriveUrl} /></div>}
+              {active && action && <div className={cn(i === 0 && 'mt-3')}>{action}</div>}
             </div>
           </li>
         )

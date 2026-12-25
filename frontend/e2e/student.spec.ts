@@ -29,6 +29,9 @@ test('a leader signs off group work in two steps, and members see it', async ({ 
   const progress = page.getByRole('progressbar', { name: 'Submission progress' })
   await expect(progress).toHaveAttribute('aria-valuenow', '0')
 
+  const stepOne = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Acknowledge upload' }) })
+  await expect(stepOne.getByRole('link', { name: 'Open OneDrive folder' })).toBeVisible()
+  await expect(page.getByText('Only the group leader can do this. It updates everyone in the group.')).toBeVisible()
   await page.getByRole('button', { name: 'Acknowledge upload' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Continue' })).toBeDisabled()
@@ -41,7 +44,7 @@ test('a leader signs off group work in two steps, and members see it', async ({ 
   await expect(progress).toHaveAttribute('aria-valuenow', '50')
   await page.getByRole('button', { name: 'Confirm submission' }).click()
   await dialog.getByLabel(/Note for your professor/).fill('Final build is report-v3.pdf')
-  await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Confirm submission' }).click()
 
   await expect(page.getByRole('heading', { name: 'Your group has submitted' })).toBeVisible()
   await expect(progress).toHaveAttribute('aria-valuenow', '100')
@@ -58,7 +61,7 @@ test('a member can’t sign off, and their open page updates when the leader doe
   await signInAsDemo(page, 'student')
   await openCourse(page, 'CS340')
   await page.getByRole('link', { name: /Query Optimization Lab/ }).click()
-  await expect(page.getByText('Only Diya Sharma can sign off.')).toBeVisible()
+  await expect(page.getByText('Only Diya Sharma, the group leader, can do this. It updates everyone in the group.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirm submission' })).toHaveCount(0)
 
   const login = await request.post('/api/auth/login', { data: { email: 'diya@joineazy.edu', password: 'Student@1234' } })
@@ -79,7 +82,7 @@ test('a student signs off individual work for themselves', async ({ page }) => {
   await dialog.getByRole('checkbox', { name: 'Yes, I have submitted my work to OneDrive' }).click()
   await dialog.getByRole('button', { name: 'Continue' }).click()
   await expect(dialog.getByText('Aarav Mehta')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Submit', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Confirm submission' }).click()
   await expect(page.getByRole('heading', { name: 'You’ve submitted' })).toBeVisible()
 })
 

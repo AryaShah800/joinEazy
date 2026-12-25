@@ -213,7 +213,6 @@
 
 @media (width < 76rem) {
   .role-preview {
-    max-width: 60rem;
     grid-template-columns: 1fr;
     gap: 2rem;
   }

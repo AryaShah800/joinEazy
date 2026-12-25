@@ -92,8 +92,8 @@ export function LandingPage() {
       <main>
         <section className="landing-width landing-split landing-hero">
           <div>
-            <h1>Track individual and group assignments</h1>
-            <p>Students check deadlines by course, and professors see who’s submitted work.</p>
+            <h1>See who’s submitted, and who hasn’t</h1>
+            <p>Joineazy tracks individual and group assignments for students and professors.</p>
             {demos('hero')}
           </div>
           <AssignmentPreview />

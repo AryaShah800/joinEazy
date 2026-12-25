@@ -1,4 +1,4 @@
-import { ArrowRight, Crown, ExternalLink, Hourglass } from 'lucide-react'
+import { ArrowRight, Crown, Hourglass } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -11,10 +11,10 @@ import { Button } from '@/components/ui/button'
 import { Panel, Skeleton } from '@/components/ui/misc'
 import { DueDate } from '@/features/student/DueDate'
 import { useStudentAssignment } from '@/features/student/queries'
-import { SignOffSteps } from '@/features/student/SignOffSteps'
+import { OneDriveLink, SignOffSteps } from '@/features/student/SignOffSteps'
 import { SubmitDialog } from '@/features/student/SubmitDialog'
 import { initials } from '@/lib/format'
-import type { GroupMember, StudentAssignmentDetail } from '@/lib/types'
+import type { GroupMember, StudentAssignmentDetail, SubmissionStatus } from '@/lib/types'
 
 export function StudentAssignmentPage() {
   const { id = '' } = useParams()
@@ -45,21 +45,24 @@ export function StudentAssignmentPage() {
         <DueDate iso={assignment.dueDate} status={submission.status} />
       </div>
       <div className="workspace-grid">
-        <SubmissionPanel key={assignment.id} detail={data} />
-        <section>
-          <h2 className="section-heading">What to hand in</h2>
-          <p className="mt-3 max-w-prose leading-relaxed whitespace-pre-line text-slate-700">{assignment.description}</p>
-          <Button variant="secondary" className="mt-5" asChild>
-            <a href={assignment.onedriveUrl} target="_blank" rel="noopener noreferrer"><ExternalLink />Open OneDrive folder</a>
-          </Button>
-        </section>
+        <div className="space-y-8">
+          <section>
+            <h2 className="section-heading">What to hand in</h2>
+            <p className="mt-3 max-w-prose leading-relaxed whitespace-pre-line text-slate-700">{assignment.description}</p>
+            {/* Otherwise the link is part of step 1. */}
+            {!hasSteps(submission.status) && <div className="mt-5"><OneDriveLink url={assignment.onedriveUrl} /></div>}
+          </section>
+          <SubmissionPanel key={assignment.id} detail={data} />
+        </div>
         {assignment.submissionType === 'GROUP' && data.group && (
-          <aside className="xl:col-start-2 xl:row-span-2 xl:row-start-1"><GroupStatus detail={data} /></aside>
+          <aside><GroupStatus detail={data} /></aside>
         )}
       </div>
     </>
   )
 }
+
+const hasSteps = (status: SubmissionStatus) => status !== 'NO_GROUP' && status !== 'NOT_ASSIGNED'
 
 function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAssignmentDetail }) {
   const [open, setOpen] = useState(false)
@@ -95,7 +98,7 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
             <h2 className="text-xl font-semibold sm:text-2xl">
               {joinedAfter ? 'Submitted before you joined' : done ? (isGroup ? 'Your group has submitted' : 'You’ve submitted') : 'Submission'}
             </h2>
-            {submission.status !== 'NO_GROUP' && !joinedAfter && (
+            {hasSteps(submission.status) && (
               <div className="flex items-center gap-2">
                 <ProgressBar percent={percent} label="Submission progress" className="h-1.5 w-20 bg-slate-200" />
                 <span className="text-[13px] tabular-nums">{percent}%</span>
@@ -111,19 +114,21 @@ function SubmissionPanel({ detail: { assignment, group } }: { detail: StudentAss
         </Button>
       ) : !joinedAfter && (
         <SignOffSteps
-          submission={submission}
+          assignment={assignment}
           action={submission.canSubmit && (
-            <Button className="mt-3" onClick={() => setOpen(true)}>
+            <Button onClick={() => setOpen(true)}>
               {submission.acknowledgedByMe ? 'Confirm submission' : 'Acknowledge upload'} <ArrowRight />
             </Button>
           )}
         />
       )}
       {submission.notes && <p className="mx-5 mb-6 border-t border-line pt-4 text-slate-700 sm:mx-7">{submission.notes}</p>}
-      {submission.status !== 'NO_GROUP' && !joinedAfter && !done && !submission.canSubmit && (
-        <p className="flex items-center gap-3 border-t border-line px-5 py-4 text-slate-700 sm:px-7">
-          <Hourglass className="size-4 shrink-0 text-indigo-600" aria-hidden />
-          Only {leader?.fullName ?? 'your group leader'} can sign off.
+      {isGroup && hasSteps(submission.status) && !done && (
+        <p className="flex items-start gap-3 border-t border-line px-5 py-4 text-slate-700 sm:px-7">
+          {submission.canSubmit
+            ? <Crown className="mt-1 size-4 shrink-0 text-indigo-600" aria-hidden />
+            : <Hourglass className="mt-1 size-4 shrink-0 text-indigo-600" aria-hidden />}
+          Only {submission.canSubmit || !leader ? 'the group leader' : `${leader.fullName}, the group leader,`} can do this. It updates everyone in the group.
         </p>
       )}
       {submission.canSubmit && !joinedAfter && (

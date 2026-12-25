@@ -1,4 +1,3 @@
-import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/auth/context'
@@ -10,6 +9,7 @@ import { ApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import type { StudentAssignment } from '@/lib/types'
 import { useAcknowledge, useConfirm, useRefreshStudentData } from './queries'
+import { OneDriveLink } from './SignOffSteps'
 
 interface SubmitDialogProps {
   assignment: StudentAssignment
@@ -74,12 +74,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
     >
       {step === 1 ? (
         <div className="space-y-4">
-          <Button variant="secondary" asChild>
-            <a href={assignment.onedriveUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink />
-              Open OneDrive folder
-            </a>
-          </Button>
+          <OneDriveLink url={assignment.onedriveUrl} />
           <label className="flex min-h-11 cursor-pointer items-start gap-3 py-3">
             <Checkbox checked={uploaded} onCheckedChange={(v) => setUploaded(v === true)} className="mt-0.5" />
             <span className="text-sm font-medium text-ink">Yes, I have submitted {groupName ? 'our' : 'my'} work to OneDrive</span>
@@ -146,7 +141,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
           </Button>
         ) : (
           <Button key="submit" onClick={confirmFinal} loading={confirm.isPending}>
-            Submit
+            Confirm submission
           </Button>
         )}
       </DialogFooter>
