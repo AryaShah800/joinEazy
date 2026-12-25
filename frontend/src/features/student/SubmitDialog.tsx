@@ -1,6 +1,7 @@
 import { ExternalLink, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useCurrentUser } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/field'
@@ -12,7 +13,8 @@ import { useAcknowledge, useConfirm } from './queries'
 
 interface SubmitDialogProps {
   assignment: StudentAssignment
-  groupName: string
+  /** Null for individual work. */
+  groupName: string | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -25,12 +27,13 @@ export function SubmitDialog({ assignment, groupName, open, onOpenChange }: Subm
   )
 }
 
-function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssignment; groupName: string; onDone: () => void }) {
+function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssignment; groupName: string | null; onDone: () => void }) {
   // Resume at step 2 if this student already confirmed the upload earlier.
   const [step, setStep] = useState<1 | 2>(assignment.submission.acknowledgedByMe ? 2 : 1)
   const [uploaded, setUploaded] = useState(false)
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const user = useCurrentUser()
   const acknowledge = useAcknowledge()
   const confirm = useConfirm()
 
@@ -47,7 +50,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
       { assignmentId: assignment.id, notes: notes.trim() || undefined },
       {
         onSuccess: () => {
-          toast.success(`Submission confirmed for ${assignment.title}`)
+          toast.success(`Submitted ${assignment.title}`)
           onDone()
         },
         onError: fail,
@@ -57,18 +60,20 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
 
   return (
     <DialogContent
-      title={step === 1 ? 'Confirm your upload' : 'Confirm final submission'}
+      title={step === 1 ? 'Acknowledge your upload' : 'Confirm submission'}
       description={`Step ${step} of 2`}
     >
       <ol className="mb-5 flex gap-1.5" aria-hidden>
         <li className="h-1 flex-1 rounded-full bg-indigo-600" />
-        <li className={`h-1 flex-1 rounded-full ${step === 2 ? 'bg-indigo-600' : 'bg-slate-200'}`} />
+        <li className="h-1 flex-1 overflow-hidden rounded-full bg-slate-200">
+          {step === 2 && <span className="block h-full origin-left animate-fill bg-indigo-600" />}
+        </li>
       </ol>
 
       {step === 1 ? (
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
-            Upload your group’s work to the assignment’s OneDrive folder first. Joineazy only records that you’ve
+            Upload {groupName ? 'your group’s' : 'your'} work to the assignment’s OneDrive folder first. Joineazy only records that you’ve
             submitted; the files themselves stay in OneDrive.
           </p>
           <Button variant="secondary" asChild>
@@ -79,7 +84,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
           </Button>
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 has-data-[state=checked]:border-indigo-300 has-data-[state=checked]:bg-indigo-50/50">
             <Checkbox checked={uploaded} onCheckedChange={(v) => setUploaded(v === true)} className="mt-0.5" />
-            <span className="text-sm font-medium text-ink">Yes, I have submitted our work to OneDrive</span>
+            <span className="text-sm font-medium text-ink">Yes, I have submitted {groupName ? 'our' : 'my'} work to OneDrive</span>
           </label>
         </div>
       ) : (
@@ -90,8 +95,8 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
               <dd className="text-right font-medium text-ink">{assignment.title}</dd>
             </div>
             <div className="flex justify-between gap-4 px-3 py-2.5">
-              <dt className="text-muted">Group</dt>
-              <dd className="text-right font-medium text-ink">{groupName}</dd>
+              <dt className="text-muted">Submitting as</dt>
+              <dd className="text-right font-medium text-ink">{groupName ?? user.fullName}</dd>
             </div>
             <div className="flex justify-between gap-4 px-3 py-2.5">
               <dt className="text-muted">Due</dt>
@@ -127,7 +132,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
           </div>
           <p className="flex gap-2 text-xs text-muted">
             <ShieldCheck className="size-4 shrink-0 text-slate-400" aria-hidden />
-            This confirms the submission for everyone in {groupName}. It can’t be undone.
+            {groupName ? `This submits the work for everyone in ${groupName}.` : 'This submits your work.'} It can’t be undone.
           </p>
         </div>
       )}
@@ -145,7 +150,7 @@ function SubmitFlow({ assignment, groupName, onDone }: { assignment: StudentAssi
           </Button>
         ) : (
           <Button onClick={confirmFinal} loading={confirm.isPending}>
-            Confirm final submission
+            Submit
           </Button>
         )}
       </DialogFooter>

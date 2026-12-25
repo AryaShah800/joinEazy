@@ -1,10 +1,10 @@
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import { formatShortDate } from '@/lib/format'
-import type { AdminOverview } from '@/lib/types'
+import type { CourseAssignment, StatusBreakdown } from '@/lib/types'
 import { AlertTriangle, CheckCircle2, Clock3, Hourglass } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type CompletionRow = AdminOverview['completionByAssignment'][number]
+type CompletionRow = CourseAssignment
 
 // Completion is the "submitted" share, so it wears the submitted green used across the app.
 const SUBMITTED_GREEN = '#059669'
@@ -24,7 +24,7 @@ function CompletionTooltip({ active, payload }: TooltipContentProps) {
         <span className="font-mono">
           {row.submitted}/{row.targeted}
         </span>{' '}
-        groups submitted, <span className="font-mono">{row.rate}%</span>
+        {row.submissionType === 'GROUP' ? 'groups' : 'students'} submitted, <span className="font-mono">{row.rate}%</span>
       </p>
       <p className="text-muted">Due {formatShortDate(row.dueDate)}</p>
     </div>
@@ -119,15 +119,15 @@ function BreakdownTooltip({ active, payload, total }: TooltipContentProps & { to
         <span className="font-mono">
           {value}/{total}
         </span>{' '}
-        pairs, <span className="font-mono">{Math.round((value / total) * 100)}%</span>
+        submissions, <span className="font-mono">{Math.round((value / total) * 100)}%</span>
       </p>
     </div>
   )
 }
 
-// One whole (every targeted group × assignment pair) split into its states. A tall segmented bar reads truer than a
+// One whole (every submission owed) split into its states. A tall segmented bar reads truer than a
 // donut: one stacked Recharts row, each part its own block, separated by a 2px surface gap.
-export function StatusBreakdownBar({ breakdown }: { breakdown: AdminOverview['statusBreakdown'] }) {
+export function StatusBreakdownBar({ breakdown }: { breakdown: StatusBreakdown }) {
   const total = BREAKDOWN.reduce((sum, b) => sum + breakdown[b.key], 0)
   if (total === 0) return <div className="h-7 rounded bg-slate-100" aria-label="No targeted work yet" role="img" />
   const share = (key: BreakdownKey) => Math.round((breakdown[key] / total) * 100)
@@ -136,7 +136,7 @@ export function StatusBreakdownBar({ breakdown }: { breakdown: AdminOverview['st
 
   return (
     <div>
-      <div className="h-7" role="img" aria-label={`${total} group submissions: ${summary}`}>
+      <div className="h-7" role="img" aria-label={`${total} submissions: ${summary}`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={[row]} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap={0}>
             <XAxis type="number" domain={[0, total]} hide />
@@ -159,6 +159,27 @@ export function StatusBreakdownBar({ breakdown }: { breakdown: AdminOverview['st
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+// The same parts-of-a-whole as StatusBreakdownBar, small enough for a card. Its counts are in the label.
+export function StatusShareBar({ breakdown }: { breakdown: StatusBreakdown }) {
+  const parts = BREAKDOWN.filter((b) => breakdown[b.key] > 0)
+  return (
+    <div
+      role="img"
+      aria-label={parts.length ? parts.map((b) => `${b.label} ${breakdown[b.key]}`).join(', ') : 'Nothing to submit yet'}
+      className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-slate-100"
+    >
+      {parts.map((b) => (
+        <span
+          key={b.key}
+          title={`${b.label}: ${breakdown[b.key]}`}
+          className="h-full origin-left animate-fill"
+          style={{ flexGrow: breakdown[b.key], backgroundColor: b.fill }}
+        />
+      ))}
     </div>
   )
 }

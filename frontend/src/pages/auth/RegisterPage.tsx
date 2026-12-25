@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { homePathFor, useAuth, type RegisterInput } from '@/auth/context'
+import { useAuth, type RegisterInput } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
@@ -43,8 +43,7 @@ export function RegisterPage() {
 
     setPending(true)
     try {
-      const user = await register(input)
-      navigate(homePathFor(user), { replace: true })
+      navigate(await register(input), { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         const conflictField = CONFLICT_FIELD[err.message]
@@ -67,7 +66,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Create a student account" subtitle="You’ll use your student ID to join your group.">
+    <AuthLayout title="Create a student account" subtitle="Enrol in courses, join a group and submit your work.">
       <GoogleAuth text="signup_with">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <Field label="Full name" error={errors.fullName}>

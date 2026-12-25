@@ -1,15 +1,13 @@
 import { Table2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
-import { PageHeader } from '@/components/layout/AppShell'
+import { Link, useSearchParams } from 'react-router'
 import { Input } from '@/components/ui/field'
 import { SegmentedProgress } from '@/components/status'
 import { Button } from '@/components/ui/button'
-import { EmptyState, Mono, Panel, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/misc'
-import { useAdminOverview } from '@/features/professor/queries'
+import { EmptyState, Mono, Panel, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/misc'
 import { formatDateTime, formatShortDate } from '@/lib/format'
 import { STATUS_META } from '@/lib/status'
-import type { AdminOverview, MatrixCell, SubmissionStatus } from '@/lib/types'
+import type { CourseOverview, MatrixCell, SubmissionStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 const ICON_TONE: Record<SubmissionStatus, string> = {
@@ -62,7 +60,7 @@ function Matrix({
   firstHeader,
   rows,
 }: {
-  assignments: AdminOverview['assignments']
+  assignments: CourseOverview['assignments']
   firstHeader: string
   rows: { key: string; head: ReactNode; ratio: string; cells: MatrixCell[] }[]
 }) {
@@ -131,56 +129,28 @@ function Legend() {
   )
 }
 
-export function TrackingPage() {
-  const location = useLocation()
-  return <TrackingWorkspace key={location.key} />
-}
-
-function TrackingWorkspace() {
-  const { data, isPending, isError, refetch } = useAdminOverview()
+export function TrackingPanel({ overview }: { overview: CourseOverview }) {
   const [params] = useSearchParams()
+  const groupWork = overview.assignments.filter((a) => a.submissionType === 'GROUP')
   const [view, setView] = useState(params.get('view') === 'ungrouped' ? 'students' : 'groups')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState(params.get('view') === 'ungrouped' ? 'NO_GROUP' : '')
   const matches = (text: string, cells: MatrixCell[]) =>
     text.toLowerCase().includes(query.trim().toLowerCase()) &&
     (!filter || filter === 'NO_GROUP' || cells.some((c) => c.status === filter))
-  const groups = data?.groupMatrix.filter((g) =>
+  const groups = overview.groupMatrix.filter((g) =>
     matches([g.name, ...g.members.flatMap((m) => [m.fullName, m.studentCode])].join(' '), g.statuses),
-  ) ?? []
-  const students = data?.studentMatrix.filter((s) =>
+  )
+  const students = overview.studentMatrix.filter((s) =>
     (filter !== 'NO_GROUP' || !s.group) && matches([s.fullName, s.studentCode, s.group?.name].join(' '), s.statuses),
-  ) ?? []
+  )
 
   return (
-    <>
-      <PageHeader title="Submission tracking" description="Select an assignment title to see who confirmed each step." />
-      {isPending ? (
-        <Skeleton className="h-96 rounded-xl" />
-      ) : isError ? (
-        <Panel>
-          <EmptyState icon={<Table2 />} title="Tracking didn’t load" action={<Button onClick={() => refetch()}>Try again</Button>} />
-        </Panel>
-      ) : data.assignments.length === 0 ? (
-        <Panel>
-          <EmptyState
-            icon={<Table2 />}
-            title="Nothing to track yet"
-            action={
-              <Button asChild>
-                <Link to="/professor/assignments">Create an assignment</Link>
-              </Button>
-            }
-          >
-            Once you publish an assignment, every group’s progress shows up here.
-          </EmptyState>
-        </Panel>
-      ) : (
         <Tabs value={view} onValueChange={(value) => { setView(value); setFilter(''); setQuery('') }}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <TabsList>
-              <TabsTrigger value="groups">By group ({data.groupMatrix.length})</TabsTrigger>
-              <TabsTrigger value="students">By student ({data.studentMatrix.length})</TabsTrigger>
+              <TabsTrigger value="groups">By group ({overview.groupMatrix.length})</TabsTrigger>
+              <TabsTrigger value="students">By student ({overview.studentMatrix.length})</TabsTrigger>
             </TabsList>
             <div className="flex w-full gap-2 sm:w-auto">
               <Input type="search" className="min-w-0 sm:w-60" aria-label="Search by name or ID" placeholder="Search name or ID" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -199,13 +169,13 @@ function TrackingWorkspace() {
             <p className="px-4 pb-3 text-xs text-muted sm:hidden">Scroll sideways to see more assignments.</p>
             <div className="border-t border-line">
               <TabsContent value="groups">
-                {data.groupMatrix.length === 0 ? (
-                  <EmptyState icon={<Table2 />} title="No groups yet">
-                    Students form groups from their own workspace.
+                {overview.groupMatrix.length === 0 || !groupWork.length ? (
+                  <EmptyState icon={<Table2 />} title={groupWork.length ? 'No groups yet' : 'No group work yet'}>
+                    {groupWork.length ? 'Students form groups from the course page.' : 'Individual assignments are listed by student.'}
                   </EmptyState>
                 ) : (
                   <Matrix
-                    assignments={data.assignments}
+                    assignments={groupWork}
                     firstHeader="Group"
                     rows={groups.map((g) => ({
                       key: g.groupId,
@@ -223,7 +193,7 @@ function TrackingWorkspace() {
               </TabsContent>
               <TabsContent value="students">
                 <Matrix
-                  assignments={data.assignments}
+                  assignments={overview.assignments}
                   firstHeader="Student"
                   rows={students.map((s) => ({
                     key: s.userId,
@@ -242,14 +212,12 @@ function TrackingWorkspace() {
                 />
               </TabsContent>
             </div>
-            {(view === 'groups' ? !groups.length && data.groupMatrix.length > 0 : !students.length) && (
+            {(view === 'groups' ? !groups.length && overview.groupMatrix.length > 0 : !students.length) && (
               <EmptyState icon={<Table2 />} title="No matching rows" action={
                 <Button variant="secondary" onClick={() => { setQuery(''); setFilter('') }}>Clear filters</Button>
               } />
             )}
           </Panel>
         </Tabs>
-      )}
-    </>
   )
 }

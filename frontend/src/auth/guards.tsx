@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { EmptyState, Skeleton } from '@/components/ui/misc'
 import type { Role } from '@/lib/types'
-import { homePathFor, useAuth } from './context'
+import { homePathFor, pathAfterSignIn, useAuth } from './context'
 
 function FullPageSkeleton() {
   return (
@@ -47,20 +47,22 @@ function ServerUnavailable() {
 }
 
 export function RequireRole({ role }: { role: Role }) {
-  const { status, user } = useAuth()
+  const { status, user, loggedOut } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <FullPageSkeleton />
   if (status === 'unavailable') return <ServerUnavailable />
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) return <Navigate to="/login" replace state={loggedOut ? null : { from: location.pathname }} />
   if (user.role !== role) return <Navigate to={homePathFor(user)} replace />
   return <Outlet />
 }
 
 export function PublicOnly() {
   const { status, user } = useAuth()
+  const location = useLocation()
   if (status === 'loading') return <FullPageSkeleton />
   if (status === 'unavailable') return <ServerUnavailable />
-  if (user) return <Navigate to={homePathFor(user)} replace />
+  // Signing in re-renders this guard before the form navigates, so it must honour the requested page too.
+  if (user) return <Navigate to={pathAfterSignIn(homePathFor(user), location.state)} replace />
   return <Outlet />
 }
 

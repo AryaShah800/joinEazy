@@ -1,79 +1,67 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Group, StudentAssignment, StudentAssignmentsResponse, StudentProgress } from '@/lib/types'
+import type { Course, Group, StudentAssignment, StudentAssignmentDetail, StudentCourse, StudentCourses } from '@/lib/types'
 
-export const studentKeys = {
+const keys = {
   all: ['student'] as const,
-  progress: ['student', 'progress'] as const,
-  assignments: ['student', 'assignments'] as const,
-  group: ['student', 'group'] as const,
+  courses: ['student', 'courses'] as const,
+  course: (id: string) => ['student', 'courses', id] as const,
+  assignment: (id: string) => ['student', 'assignments', id] as const,
 }
 
-export const useStudentProgress = () =>
-  useQuery({ queryKey: studentKeys.progress, queryFn: () => apiFetch<StudentProgress>('/analytics/student-progress') })
+export const useStudentCourses = (enabled = true) =>
+  useQuery({ queryKey: keys.courses, queryFn: () => apiFetch<StudentCourses>('/courses'), enabled })
 
-export const useStudentAssignments = () =>
+export const useStudentCourse = (id: string) =>
+  useQuery({ queryKey: keys.course(id), queryFn: () => apiFetch<StudentCourse>(`/courses/${id}`) })
+
+const LIVE_REFRESH_MS = 10_000
+
+export const useStudentAssignment = (id: string) =>
   useQuery({
-    queryKey: studentKeys.assignments,
-    queryFn: () => apiFetch<StudentAssignmentsResponse>('/assignments'),
+    queryKey: keys.assignment(id),
+    queryFn: () => apiFetch<StudentAssignmentDetail>(`/assignments/${id}`),
+    // Members wait on their leader, so their page picks up the sign-off by itself.
+    refetchInterval: ({ state }) => {
+      const submission = state.data?.assignment.submission
+      return submission && !submission.canSubmit && submission.status !== 'SUBMITTED' ? LIVE_REFRESH_MS : false
+    },
   })
 
-export const useMyGroup = () =>
-  useQuery({
-    queryKey: studentKeys.group,
-    queryFn: async () => (await apiFetch<{ groups: Group[] }>('/groups')).groups[0] ?? null,
-  })
-
-function useInvalidateStudent() {
+function useStudentMutation<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: studentKeys.all })
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }) })
 }
 
-export function useCreateGroup() {
-  const invalidate = useInvalidateStudent()
-  return useMutation({
-    mutationFn: (name: string) => apiFetch<{ group: Group }>('/groups', { method: 'POST', body: { name } }),
-    onSuccess: invalidate,
-  })
-}
+export const useEnroll = () =>
+  useStudentMutation((courseId: string) => apiFetch<{ course: Course }>(`/courses/${courseId}/enroll`, { method: 'POST' }))
 
-export function useAddMember(groupId: string) {
-  const invalidate = useInvalidateStudent()
-  return useMutation({
-    mutationFn: (identifier: string) =>
-      apiFetch<{ group: Group }>(`/groups/${groupId}/members`, { method: 'POST', body: { identifier } }),
-    onSuccess: invalidate,
-  })
-}
+export const useCreateGroup = (courseId: string) =>
+  useStudentMutation((name: string) =>
+    apiFetch<{ group: Group }>(`/courses/${courseId}/groups`, { method: 'POST', body: { name } }),
+  )
 
-export function useRemoveMember(groupId: string) {
-  const invalidate = useInvalidateStudent()
-  return useMutation({
-    mutationFn: (userId: string) =>
-      apiFetch<{ group: Group | null }>(`/groups/${groupId}/members/${userId}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  })
-}
+export const useAddMember = (groupId: string) =>
+  useStudentMutation((identifier: string) =>
+    apiFetch<{ group: Group }>(`/groups/${groupId}/members`, { method: 'POST', body: { identifier } }),
+  )
+
+export const useRemoveMember = (groupId: string) =>
+  useStudentMutation((userId: string) =>
+    apiFetch<{ group: Group | null }>(`/groups/${groupId}/members/${userId}`, { method: 'DELETE' }),
+  )
 
 type SubmissionResponse = { submission: StudentAssignment['submission'] }
 
-export function useAcknowledge() {
-  const invalidate = useInvalidateStudent()
-  return useMutation({
-    mutationFn: (assignmentId: string) =>
-      apiFetch<SubmissionResponse>(`/assignments/${assignmentId}/submission/acknowledge`, { method: 'POST' }),
-    onSuccess: invalidate,
-  })
-}
+export const useAcknowledge = () =>
+  useStudentMutation((assignmentId: string) =>
+    apiFetch<SubmissionResponse>(`/assignments/${assignmentId}/submission/acknowledge`, { method: 'POST' }),
+  )
 
-export function useConfirm() {
-  const invalidate = useInvalidateStudent()
-  return useMutation({
-    mutationFn: ({ assignmentId, notes }: { assignmentId: string; notes?: string }) =>
-      apiFetch<SubmissionResponse>(`/assignments/${assignmentId}/submission/confirm`, {
-        method: 'POST',
-        body: notes ? { notes } : {},
-      }),
-    onSuccess: invalidate,
-  })
-}
+export const useConfirm = () =>
+  useStudentMutation(({ assignmentId, notes }: { assignmentId: string; notes?: string }) =>
+    apiFetch<SubmissionResponse>(`/assignments/${assignmentId}/submission/confirm`, {
+      method: 'POST',
+      body: notes ? { notes } : {},
+    }),
+  )

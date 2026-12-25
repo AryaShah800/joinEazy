@@ -25,6 +25,35 @@
       opacity: 0.45;
     }
   }
+
+  /* Each keyframe only describes the start, so with reduced motion the finished state shows at once. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-draw: draw 420ms var(--ease-out-soft) 180ms backwards;
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  --animate-pop: pop 380ms var(--ease-out-soft) backwards;
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+  }
+  --animate-fill: fill 600ms var(--ease-out-soft) backwards;
+  @keyframes fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  --animate-rise: rise 320ms var(--ease-out-soft) backwards;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
 }
 
 @layer base {

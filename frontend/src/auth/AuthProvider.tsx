@@ -5,10 +5,18 @@ import { ApiError, apiFetch, setUnauthorizedHandler, tokenStore } from '@/lib/ap
 import type { User } from '@/lib/types'
 import { AuthContext, type AuthContextValue } from './context'
 
+interface Session {
+  token: string
+  user: User
+  redirectTo: string
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<AuthContextValue['status']>(() => (tokenStore.get() ? 'loading' : 'anonymous'))
+
+  const [loggedOut, setLoggedOut] = useState(false)
 
   const signOut = useCallback(() => {
     tokenStore.clear()
@@ -23,6 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error('Your session has expired. Sign in again to continue.')
     })
     return () => setUnauthorizedHandler(null)
+  }, [signOut])
+
+  const logout = useCallback(() => {
+    setLoggedOut(true)
+    signOut()
   }, [signOut])
 
   const [sessionCheck, setSessionCheck] = useState(0)
@@ -44,12 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Query keys aren't scoped by user, so a new identity must never inherit the previous one's cache.
   const accept = useCallback(
-    (result: { token: string; user: User }) => {
+    (result: Session) => {
       queryClient.clear()
       tokenStore.set(result.token)
       setUser(result.user)
       setStatus('authenticated')
-      return result.user
+      setLoggedOut(false)
+      return result.redirectTo
     },
     [queryClient],
   )
@@ -59,15 +73,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       login: (email, password) =>
-        apiFetch<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { email, password } }).then(accept),
+        apiFetch<Session>('/auth/login', { method: 'POST', body: { email, password } }).then(accept),
       register: (input) =>
-        apiFetch<{ token: string; user: User }>('/auth/register', { method: 'POST', body: input }).then(accept),
+        apiFetch<Session>('/auth/register', { method: 'POST', body: input }).then(accept),
       google: (input) =>
-        apiFetch<{ token: string; user: User }>('/auth/google', { method: 'POST', body: input }).then(accept),
-      logout: signOut,
+        apiFetch<Session>('/auth/google', { method: 'POST', body: input }).then(accept),
+      loggedOut,
+      logout,
       retrySession,
     }),
-    [status, user, accept, signOut, retrySession],
+    [status, user, loggedOut, accept, logout, retrySession],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

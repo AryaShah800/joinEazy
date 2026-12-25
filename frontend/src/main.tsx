@@ -25,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <App />
       </AuthProvider>
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster position="top-right" mobileOffset={{ top: 72 }} richColors closeButton />
     </QueryClientProvider>
   </StrictMode>,
 )

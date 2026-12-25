@@ -1,47 +1,25 @@
-import { LogOut, UserPlus, UsersRound } from 'lucide-react'
+import { LogOut, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/auth/context'
-import { PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Field, Input } from '@/components/ui/field'
-import { EmptyState, Mono, Panel, Skeleton } from '@/components/ui/misc'
-import { GroupActivity } from '@/features/student/GroupProgress'
-import { useAddMember, useCreateGroup, useMyGroup, useRemoveMember } from '@/features/student/queries'
+import { Mono, Panel } from '@/components/ui/misc'
+import { useAddMember, useCreateGroup, useRemoveMember } from '@/features/student/queries'
 import { ApiError } from '@/lib/api'
 import { formatShortDate, initials } from '@/lib/format'
 import type { Group, GroupMember } from '@/lib/types'
 
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
 
-export function GroupPage() {
-  const { data: group, isPending, isError, refetch } = useMyGroup()
-
-  if (isPending) {
-    return (
-      <>
-        <PageHeader title="My group" />
-        <Skeleton className="h-72 rounded-xl" />
-      </>
-    )
-  }
-  if (isError) {
-    return (
-      <>
-        <PageHeader title="My group" />
-        <Panel>
-          <EmptyState icon={<UsersRound />} title="Your group didn’t load" action={<Button onClick={() => refetch()}>Try again</Button>} />
-        </Panel>
-      </>
-    )
-  }
-  return group ? <GroupDetails group={group} /> : <CreateGroup />
+export function GroupPanel({ courseId, group }: { courseId: string; group: Group | null }) {
+  return group ? <GroupDetails group={group} /> : <CreateGroup courseId={courseId} />
 }
 
-function CreateGroup() {
+function CreateGroup({ courseId }: { courseId: string }) {
   const user = useCurrentUser()
-  const createGroup = useCreateGroup()
+  const createGroup = useCreateGroup(courseId)
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
 
@@ -55,12 +33,10 @@ function CreateGroup() {
   }
 
   return (
-    <>
-      <PageHeader title="My group" description="Assignments are submitted as a group." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="p-5 sm:p-6">
           <h2 className="font-semibold">Create a group</h2>
-          <p className="mt-1 text-sm text-muted">You’ll be the leader, and you can add classmates by email or student ID.</p>
+          <p className="mt-1 text-sm text-muted">You’ll be the leader: you add classmates, and you sign off this course’s group work for everyone.</p>
           <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
             <Field label="Group name" error={error}>
               {(props) => (
@@ -90,7 +66,6 @@ function CreateGroup() {
           <p className="mt-4 text-sm text-muted">Once they add you, this page shows your group.</p>
         </Panel>
       </div>
-    </>
   )
 }
 
@@ -118,21 +93,22 @@ function GroupDetails({ group }: { group: Group }) {
 
   return (
     <>
-      <PageHeader
-        title={group.name}
-        description={`${group.members.length} ${group.members.length === 1 ? 'member' : 'members'}, created ${formatShortDate(group.createdAt)}`}
-        actions={
-          me && (
-            <Button variant="secondary" onClick={() => setPendingRemoval(me)}>
-              <LogOut />
-              Leave group
-            </Button>
-          )
-        }
-      />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">{group.name}</h2>
+          <p className="mt-0.5 text-muted">
+            {group.members.length} {group.members.length === 1 ? 'member' : 'members'}, created {formatShortDate(group.createdAt)}
+          </p>
+        </div>
+        {me && (
+          <Button variant="secondary" size="sm" onClick={() => setPendingRemoval(me)}>
+            <LogOut />
+            Leave group
+          </Button>
+        )}
+      </div>
 
       <div className="workspace-grid">
-        <div className="space-y-5">
           <Panel>
             <h2 className="border-b border-line px-5 py-4 text-base font-semibold">Members</h2>
             <ul className="divide-y divide-line">
@@ -165,8 +141,6 @@ function GroupDetails({ group }: { group: Group }) {
             </ul>
           </Panel>
           <AddMemberForm groupId={group.id} />
-        </div>
-        <aside className="space-y-5"><GroupActivity showProgress /></aside>
       </div>
 
       <ConfirmDialog
@@ -177,7 +151,7 @@ function GroupDetails({ group }: { group: Group }) {
           leaving
             ? isLeader && group.members.length > 1
               ? 'Leadership passes to the member who joined earliest. Your group keeps its submissions.'
-              : 'You’ll need to join or create another group before you can confirm submissions.'
+              : 'You’ll need to join or create another group before you can submit group work here.'
             : 'They’ll no longer see this group’s submissions. Submissions already confirmed stay with the group.'
         }
         confirmLabel={leaving ? 'Leave group' : 'Remove member'}
@@ -210,7 +184,7 @@ function AddMemberForm({ groupId }: { groupId: string }) {
   return (
     <Panel className="h-fit p-5">
       <h2 className="section-heading"><UserPlus />Add a member</h2>
-      <p className="mt-1 text-sm text-muted">Any member can add classmates who aren’t in a group yet.</p>
+      <p className="mt-1 text-sm text-muted">Any member can add classmates enrolled in this course who aren’t in a group yet.</p>
       <form onSubmit={onSubmit} className="mt-4 space-y-3" noValidate>
         <Field label="Email or student ID" error={error}>
           {(props) => (

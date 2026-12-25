@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { homePathFor, useAuth } from '@/auth/context'
+import { pathAfterSignIn, useAuth } from '@/auth/context'
 import { GoogleButton } from '@/components/GoogleButton'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
@@ -30,9 +30,8 @@ export function GoogleAuth({ text, children }: { text?: 'signin_with' | 'signup_
     setError(null)
     setPending(true)
     try {
-      const user = await google({ credential, ...extra })
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from.startsWith(homePathFor(user)) ? from : homePathFor(user), { replace: true })
+      const home = await google({ credential, ...extra })
+      navigate(pathAfterSignIn(home, location.state), { replace: true })
     } catch (err) {
       const needs = err instanceof ApiError ? NEEDS[err.code] : undefined
       if (needs) {

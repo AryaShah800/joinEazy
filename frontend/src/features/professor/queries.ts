@@ -1,31 +1,36 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { AdminAssignment, AdminOverview, Assignment, AssignmentDetail, Group, TargetType } from '@/lib/types'
+import type {
+  Assignment, AssignmentDetail, Course, CourseOverview, Group, OwedStatus, SubmissionType, TargetType, TaughtCourses,
+} from '@/lib/types'
 
-export const professorKeys = {
+const keys = {
   all: ['professor'] as const,
-  overview: ['professor', 'overview'] as const,
-  assignments: ['professor', 'assignments'] as const,
-  assignment: (id: string) => ['professor', 'assignments', id] as const,
-  groups: ['professor', 'groups'] as const,
+  courses: ['professor', 'courses'] as const,
+  course: (id: string) => ['professor', 'courses', id] as const,
+  groups: (courseId: string) => ['professor', 'courses', courseId, 'groups'] as const,
+  assignment: (id: string, status: OwedStatus | null) => ['professor', 'assignments', id, status] as const,
 }
 
-export const useAdminOverview = () =>
-  useQuery({ queryKey: professorKeys.overview, queryFn: () => apiFetch<AdminOverview>('/analytics/admin-overview') })
+export const useTaughtCourses = (enabled = true) =>
+  useQuery({ queryKey: keys.courses, queryFn: () => apiFetch<TaughtCourses>('/courses'), enabled })
 
-export const useAdminAssignments = () =>
+export const useCourseOverview = (id: string) =>
+  useQuery({ queryKey: keys.course(id), queryFn: () => apiFetch<CourseOverview>(`/courses/${id}`) })
+
+export const useAssignmentDetail = (id: string, status: OwedStatus | null) =>
   useQuery({
-    queryKey: professorKeys.assignments,
-    queryFn: async () => (await apiFetch<{ assignments: AdminAssignment[] }>('/assignments')).assignments,
+    queryKey: keys.assignment(id, status),
+    queryFn: () => apiFetch<AssignmentDetail>(`/assignments/${id}${status ? `?status=${status}` : ''}`),
+    // Switching the filter keeps the current list on screen instead of flashing a skeleton.
+    placeholderData: keepPreviousData,
   })
 
-export const useAssignmentDetail = (id: string) =>
-  useQuery({ queryKey: professorKeys.assignment(id), queryFn: () => apiFetch<AssignmentDetail>(`/assignments/${id}`) })
-
-export const useAllGroups = () =>
+export const useCourseGroups = (courseId: string, enabled: boolean) =>
   useQuery({
-    queryKey: professorKeys.groups,
-    queryFn: async () => (await apiFetch<{ groups: Group[] }>('/groups')).groups,
+    queryKey: keys.groups(courseId),
+    queryFn: async () => (await apiFetch<{ groups: Group[] }>(`/courses/${courseId}/groups`)).groups,
+    enabled,
   })
 
 export interface AssignmentInput {
@@ -33,31 +38,31 @@ export interface AssignmentInput {
   description: string
   onedriveUrl: string
   dueDate: string
+  submissionType: SubmissionType
   targetType: TargetType
   groupIds?: string[]
 }
 
-function useInvalidateProfessor() {
+export interface CourseInput {
+  code: string
+  title: string
+  description: string
+}
+
+function useProfessorMutation<Input, Result>(mutationFn: (input: Input) => Promise<Result>) {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: professorKeys.all })
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }) })
 }
 
-export function useSaveAssignment(id?: string) {
-  const invalidate = useInvalidateProfessor()
-  return useMutation({
-    mutationFn: (input: AssignmentInput) =>
-      apiFetch<{ assignment: Assignment }>(id ? `/assignments/${id}` : '/assignments', {
-        method: id ? 'PATCH' : 'POST',
-        body: input,
-      }),
-    onSuccess: invalidate,
-  })
-}
+export const useCreateCourse = () =>
+  useProfessorMutation((input: CourseInput) => apiFetch<{ course: Course }>('/courses', { method: 'POST', body: input }))
 
-export function useDeleteAssignment() {
-  const invalidate = useInvalidateProfessor()
-  return useMutation({
-    mutationFn: (id: string) => apiFetch<null>(`/assignments/${id}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  })
-}
+export const useSaveAssignment = (courseId: string, id?: string) =>
+  useProfessorMutation((input: AssignmentInput) =>
+    id
+      ? apiFetch<{ assignment: Assignment }>(`/assignments/${id}`, { method: 'PATCH', body: input })
+      : apiFetch<{ assignment: Assignment }>('/assignments', { method: 'POST', body: { ...input, courseId } }),
+  )
+
+export const useDeleteAssignment = () =>
+  useProfessorMutation((id: string) => apiFetch<null>(`/assignments/${id}`, { method: 'DELETE' }))

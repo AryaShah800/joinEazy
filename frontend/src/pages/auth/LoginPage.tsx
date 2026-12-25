@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, GraduationCap, ServerCog, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { homePathFor, useAuth } from '@/auth/context'
+import { pathAfterSignIn, useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { useSlowFlag } from '@/hooks/useSlowFlag'
@@ -22,6 +22,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [pending, setPending] = useState<'form' | 'professor' | 'student' | null>(null)
 
   // Wakes a sleeping API while the visitor reads the form.
@@ -37,9 +38,8 @@ export function LoginPage() {
     setError(null)
     setPending(source)
     try {
-      const user = await login(credentials.email, credentials.password)
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from.startsWith(homePathFor(user)) ? from : homePathFor(user), { replace: true })
+      const home = await login(credentials.email, credentials.password)
+      navigate(pathAfterSignIn(home, location.state), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Sign-in failed. Try again.')
       setPending(null)
@@ -48,10 +48,17 @@ export function LoginPage() {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
+    const found = {
+      email: /^\S+@\S+\.\S+$/.test(email.trim()) ? undefined : 'Enter a valid email address.',
+      password: password ? undefined : 'Enter your password.',
+    }
+    setFieldErrors(found)
+    if (found.email || found.password) return setError(null)
     signIn({ email, password }, 'form')
   }
 
   function signInAsDemo(kind: 'professor' | 'student') {
+    setFieldErrors({})
     setEmail(DEMO[kind].email)
     setPassword(DEMO[kind].password)
     signIn(DEMO[kind], kind)
@@ -90,20 +97,23 @@ export function LoginPage() {
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <Field label="Email">
+        <Field label="Email" error={fieldErrors.email}>
           {(props) => (
             <Input
               {...props}
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setFieldErrors((prev) => ({ ...prev, email: undefined }))
+              }}
               placeholder="you@joineazy.edu"
               required
             />
           )}
         </Field>
-        <Field label="Password">
+        <Field label="Password" error={fieldErrors.password}>
           {(props) => (
             <Input
               {...props}
@@ -111,7 +121,10 @@ export function LoginPage() {
               placeholder="Enter your password"
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setFieldErrors((prev) => ({ ...prev, password: undefined }))
+              }}
               required
             />
           )}

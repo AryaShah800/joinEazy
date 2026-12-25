@@ -24,11 +24,11 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <aside className="grid-paper grid place-items-center border-line bg-indigo-50/60 px-5 py-10 lg:border-l lg:px-12">
         <div className="w-full max-w-[540px]">
           <h2 className="text-[32px] leading-[1.08] font-bold tracking-[-0.05em] lg:text-[clamp(40px,3.7vw,56px)]">
-            Group projects,<br /><span className="text-indigo-600">from start to sign-off.</span>
+            Every course,<br /><span className="text-indigo-600">from start to sign-off.</span>
           </h2>
           <p className="mt-4 max-w-lg leading-relaxed text-slate-600 sm:text-base">
-            Form a group, upload your work to OneDrive, then confirm in two steps.
-            Professors can track every group’s progress.
+            See what’s due in each course, upload to OneDrive, then sign off on your own work or for your group.
+            Professors see who has submitted and who hasn’t.
           </p>
           <img src="/campus.svg" alt="" width="640" height="198" className="mt-6 w-full" />
           <div className="relative -mt-1 rounded-2xl border border-line bg-white p-4 shadow-[0_18px_45px_-16px_#3730a338] sm:p-6">

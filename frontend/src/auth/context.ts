@@ -13,10 +13,13 @@ export interface AuthContextValue {
   status: 'loading' | 'authenticated' | 'anonymous' | 'unavailable'
   user: User | null
   retrySession: () => void
-  login: (email: string, password: string) => Promise<User>
-  register: (input: RegisterInput) => Promise<User>
-  google: (input: { credential: string; password?: string; studentCode?: string }) => Promise<User>
+  /** Each way of signing in resolves to the landing page the API chose for the user's role. */
+  login: (email: string, password: string) => Promise<string>
+  register: (input: RegisterInput) => Promise<string>
+  google: (input: { credential: string; password?: string; studentCode?: string }) => Promise<string>
   logout: () => void
+  /** The user chose to sign out, so the next sign-in must not reopen their last page. */
+  loggedOut: boolean
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -34,3 +37,9 @@ export function useCurrentUser() {
 }
 
 export const homePathFor = (user: User) => (user.role === 'ADMIN' ? '/professor' : '/student')
+
+/** Returns to the page a signed-out visitor asked for, as long as it belongs to their role. */
+export function pathAfterSignIn(home: string, state: unknown) {
+  const from = (state as { from?: string } | null)?.from
+  return from === home || from?.startsWith(`${home}/`) ? from : home
+}

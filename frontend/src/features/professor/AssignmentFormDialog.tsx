@@ -6,20 +6,23 @@ import { Field, Input, Textarea } from '@/components/ui/field'
 import { Checkbox, Skeleton } from '@/components/ui/misc'
 import { ApiError } from '@/lib/api'
 import { fromLocalInputValue, toLocalInputValue } from '@/lib/format'
-import type { Assignment, TargetType } from '@/lib/types'
+import type { Assignment, SubmissionType, TargetType } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { useAllGroups, useSaveAssignment, type AssignmentInput } from './queries'
+import { useCourseGroups, useSaveAssignment, type AssignmentInput } from './queries'
 
 interface AssignmentFormDialogProps {
+  courseId: string
   open: boolean
   onOpenChange: (open: boolean) => void
   assignment?: Assignment
+  /** True once anyone has started submitting; the API refuses a type change from then on. */
+  typeLocked?: boolean
 }
 
-export function AssignmentFormDialog({ open, onOpenChange, assignment }: AssignmentFormDialogProps) {
+export function AssignmentFormDialog({ courseId, open, onOpenChange, assignment, typeLocked = false }: AssignmentFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && <AssignmentForm assignment={assignment} onDone={() => onOpenChange(false)} />}
+      {open && <AssignmentForm courseId={courseId} assignment={assignment} typeLocked={typeLocked} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
@@ -36,23 +39,25 @@ function validate(values: Omit<AssignmentInput, 'dueDate'> & { dueLocal: string 
   return errors
 }
 
-function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDone: () => void }) {
+function AssignmentForm({ courseId, assignment, typeLocked, onDone }: { courseId: string; assignment?: Assignment; typeLocked: boolean; onDone: () => void }) {
   const editing = Boolean(assignment)
   const [title, setTitle] = useState(assignment?.title ?? '')
   const [description, setDescription] = useState(assignment?.description ?? '')
   const [onedriveUrl, setOnedriveUrl] = useState(assignment?.onedriveUrl ?? '')
   const [dueLocal, setDueLocal] = useState(assignment ? toLocalInputValue(assignment.dueDate) : '')
-  const [targetType, setTargetType] = useState<TargetType>(assignment?.targetType ?? 'ALL')
+  const [submissionType, setSubmissionType] = useState<SubmissionType>(assignment?.submissionType ?? 'GROUP')
+  const [chosenTarget, setTargetType] = useState<TargetType>(assignment?.targetType ?? 'ALL')
   const [groupIds, setGroupIds] = useState<string[]>(assignment?.groupIds ?? [])
   const [errors, setErrors] = useState<Errors>({})
-  const groups = useAllGroups()
-  const save = useSaveAssignment(assignment?.id)
+  const targetType = submissionType === 'INDIVIDUAL' ? 'ALL' : chosenTarget
+  const groups = useCourseGroups(courseId, targetType === 'SPECIFIC_GROUPS')
+  const save = useSaveAssignment(courseId, assignment?.id)
 
   const clear = (field: keyof Errors) => setErrors((e) => ({ ...e, [field]: undefined, form: undefined }))
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    const found = validate({ title, description, onedriveUrl, dueLocal, targetType, groupIds })
+    const found = validate({ title, description, onedriveUrl, dueLocal, submissionType, targetType, groupIds })
     if (Object.keys(found).length) return setErrors(found)
 
     const input: AssignmentInput = {
@@ -60,6 +65,7 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
       description: description.trim(),
       onedriveUrl: onedriveUrl.trim(),
       dueDate: fromLocalInputValue(dueLocal),
+      submissionType,
       targetType,
       ...(targetType === 'SPECIFIC_GROUPS' && { groupIds }),
     }
@@ -90,7 +96,7 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
   return (
     <DialogContent
       title={editing ? 'Edit assignment' : 'New assignment'}
-      description={editing ? 'Changes apply right away for every targeted group.' : 'Students see it as soon as you publish.'}
+      description={editing ? 'Changes apply right away for everyone it’s assigned to.' : 'Students see it as soon as you publish.'}
       className="max-w-xl"
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -105,7 +111,7 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
               {...p}
               value={description}
               maxLength={2000}
-              placeholder="What should groups hand in?"
+              placeholder="What should students hand in?"
               onChange={(e) => (setDescription(e.target.value), clear('description'))}
             />
           )}
@@ -130,37 +136,31 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
           </Field>
         </div>
 
-        <fieldset className="space-y-2">
-          <legend className="mb-1.5 text-sm font-medium text-slate-700">Assign to</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(
-              [
-                ['ALL', 'All students', 'Includes groups formed later.'],
-                ['SPECIFIC_GROUPS', 'Specific groups', 'Only the groups you select.'],
-              ] as const
-            ).map(([value, label, hint]) => (
-              <label
-                key={value}
-                className={cn(
-                  'flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm',
-                  targetType === value ? 'border-indigo-300 bg-indigo-50/50' : 'border-line',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="targetType"
-                  value={value}
-                  checked={targetType === value}
-                  onChange={() => (setTargetType(value), clear('groupIds'))}
-                  className="mt-0.5 accent-indigo-600"
-                />
-                <span>
-                  <span className="block font-medium text-ink">{label}</span>
-                  <span className="text-muted">{hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+        <RadioCards
+          legend="Submission type"
+          name="submissionType"
+          value={submissionType}
+          disabled={typeLocked}
+          hint={typeLocked ? 'Locked, because someone has already started submitting.' : undefined}
+          options={[
+            ['GROUP', 'Group', 'Each group’s leader signs off.'],
+            ['INDIVIDUAL', 'Individual', 'Every student signs off their own.'],
+          ]}
+          onChange={setSubmissionType}
+        />
+
+        {submissionType === 'GROUP' && (
+        <div className="space-y-2">
+          <RadioCards
+            legend="Assign to"
+            name="targetType"
+            value={targetType}
+            options={[
+              ['ALL', 'All groups', 'Includes groups formed later.'],
+              ['SPECIFIC_GROUPS', 'Specific groups', 'Only the groups you select.'],
+            ]}
+            onChange={(value) => (setTargetType(value), clear('groupIds'))}
+          />
 
           {targetType === 'SPECIFIC_GROUPS' && (
             <div className="rounded-lg border border-line" aria-invalid={errors.groupIds ? true : undefined}>
@@ -170,7 +170,7 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
                   <Skeleton className="h-5" />
                 </div>
               ) : !groups.data?.length ? (
-                <p className="p-3 text-sm text-muted">No groups exist yet. Use “All students” so new groups get it automatically.</p>
+                <p className="p-3 text-sm text-muted">No groups exist yet. Use “All groups” so new groups get it automatically.</p>
               ) : (
                 <ul className="max-h-48 divide-y divide-line overflow-y-auto">
                   {groups.data.map((g) => (
@@ -189,7 +189,8 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
             </div>
           )}
           {errors.groupIds && <p className="text-xs text-rose-600">{errors.groupIds}</p>}
-        </fieldset>
+        </div>
+        )}
 
         {errors.form && (
           <p role="alert" className="text-sm text-rose-600">
@@ -207,5 +208,40 @@ function AssignmentForm({ assignment, onDone }: { assignment?: Assignment; onDon
         </DialogFooter>
       </form>
     </DialogContent>
+  )
+}
+
+function RadioCards<T extends string>({ legend, name, value, options, onChange, disabled, hint }: {
+  legend: string
+  name: string
+  value: T
+  options: [value: T, label: string, hint: string][]
+  onChange: (value: T) => void
+  disabled?: boolean
+  hint?: string
+}) {
+  return (
+    <fieldset disabled={disabled}>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">{legend}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map(([option, label, description]) => (
+          <label
+            key={option}
+            className={cn(
+              'flex items-start gap-2.5 rounded-lg border p-3 text-sm transition-colors',
+              disabled ? 'opacity-60' : 'cursor-pointer',
+              value === option ? 'border-indigo-300 bg-indigo-50/50' : 'border-line',
+            )}
+          >
+            <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="mt-0.5 accent-indigo-600" />
+            <span>
+              <span className="block font-medium text-ink">{label}</span>
+              <span className="text-muted">{description}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {hint && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
+    </fieldset>
   )
 }

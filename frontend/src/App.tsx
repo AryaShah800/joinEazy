@@ -7,13 +7,12 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 
 const AppShell = lazy(() => import('@/components/layout/AppShell').then((page) => ({ default: page.AppShell })))
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage').then((page) => ({ default: page.RegisterPage })))
-const AssignmentDetailPage = lazy(() => import('@/pages/professor/AssignmentDetailPage').then((page) => ({ default: page.AssignmentDetailPage })))
-const ProfessorAssignmentsPage = lazy(() => import('@/pages/professor/ProfessorAssignmentsPage').then((page) => ({ default: page.ProfessorAssignmentsPage })))
-const ProfessorOverviewPage = lazy(() => import('@/pages/professor/ProfessorOverviewPage').then((page) => ({ default: page.ProfessorOverviewPage })))
-const TrackingPage = lazy(() => import('@/pages/professor/TrackingPage').then((page) => ({ default: page.TrackingPage })))
-const GroupPage = lazy(() => import('@/pages/student/GroupPage').then((page) => ({ default: page.GroupPage })))
-const StudentAssignmentsPage = lazy(() => import('@/pages/student/StudentAssignmentsPage').then((page) => ({ default: page.StudentAssignmentsPage })))
-const StudentDashboardPage = lazy(() => import('@/pages/student/StudentDashboardPage').then((page) => ({ default: page.StudentDashboardPage })))
+const ProfessorCoursesPage = lazy(() => import('@/pages/professor/ProfessorCoursesPage').then((page) => ({ default: page.ProfessorCoursesPage })))
+const ProfessorCoursePage = lazy(() => import('@/pages/professor/ProfessorCoursePage').then((page) => ({ default: page.ProfessorCoursePage })))
+const ProfessorAssignmentPage = lazy(() => import('@/pages/professor/ProfessorAssignmentPage').then((page) => ({ default: page.ProfessorAssignmentPage })))
+const StudentCoursesPage = lazy(() => import('@/pages/student/StudentCoursesPage').then((page) => ({ default: page.StudentCoursesPage })))
+const StudentCoursePage = lazy(() => import('@/pages/student/StudentCoursePage').then((page) => ({ default: page.StudentCoursePage })))
+const StudentAssignmentPage = lazy(() => import('@/pages/student/StudentAssignmentPage').then((page) => ({ default: page.StudentAssignmentPage })))
 
 const router = createBrowserRouter([
   { path: '/', element: <HomeRedirect /> },
@@ -31,9 +30,9 @@ const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <StudentDashboardPage /> },
-          { path: 'assignments', element: <StudentAssignmentsPage /> },
-          { path: 'group', element: <GroupPage /> },
+          { index: true, element: <StudentCoursesPage /> },
+          { path: 'courses/:courseId', element: <StudentCoursePage /> },
+          { path: 'assignments/:id', element: <StudentAssignmentPage /> },
         ],
       },
     ],
@@ -45,10 +44,9 @@ const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <ProfessorOverviewPage /> },
-          { path: 'assignments', element: <ProfessorAssignmentsPage /> },
-          { path: 'assignments/:id', element: <AssignmentDetailPage /> },
-          { path: 'tracking', element: <TrackingPage /> },
+          { index: true, element: <ProfessorCoursesPage /> },
+          { path: 'courses/:courseId', element: <ProfessorCoursePage /> },
+          { path: 'assignments/:id', element: <ProfessorAssignmentPage /> },
         ],
       },
     ],
