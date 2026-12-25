@@ -11,6 +11,10 @@ z.config({
   },
 });
 
+/** Trimmed text with at least `min` characters a person can see; zero-width ones don't count. */
+export const visibleText = (min, message) =>
+  z.string().trim().refine((text) => (text.match(/[^\p{C}\p{Z}]/gu) ?? []).length >= min, message);
+
 export const emailField = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.'));
 
 export const studentCodeField = z

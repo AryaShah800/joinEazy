@@ -51,6 +51,11 @@ describe('POST /api/courses/:courseId/groups', () => {
     expect(leaderOf(res.body.group)).toBe(U.ananya);
   });
 
+  it('refuses a name made of invisible characters', async () => {
+    expect((await create('ananya@joineazy.edu', C.fullStack, '\u200b\u200b')).status).toBe(400);
+    expect((await create('ananya@joineazy.edu', C.fullStack, 'टीम एक')).status).toBe(201);
+  });
+
   it('refuses a second group in the same course but allows one in another', async () => {
     expect((await create('diya@joineazy.edu', C.fullStack, 'Second Team')).status).toBe(409);
     expect((await create('diya@joineazy.edu', C.dataViz, 'Second Team')).status).toBe(201);

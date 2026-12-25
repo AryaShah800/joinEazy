@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { emailField, studentCodeField } from './common.js';
+import { emailField, studentCodeField, visibleText } from './common.js';
 
 export const registerSchema = z.object({
-  fullName: z.string().trim().min(2, 'Enter your full name.').max(80),
+  fullName: visibleText(2, 'Enter your full name.').max(80),
   email: emailField,
   studentCode: studentCodeField,
   // bcrypt ignores everything past 72 bytes, so multibyte passwords are measured in bytes.

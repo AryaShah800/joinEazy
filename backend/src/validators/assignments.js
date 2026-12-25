@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { uuidField } from './common.js';
+import { uuidField, visibleText } from './common.js';
 
 const ONEDRIVE_HOSTS = ['1drv.ms', 'onedrive.live.com', 'onedrive.com'];
 
@@ -15,8 +15,8 @@ export const newValueErrors = ({ dueDate, onedriveUrl }) => ({
 });
 
 const fields = {
-  title: z.string().trim().min(3, 'Title must be at least 3 characters.').max(120),
-  description: z.string().trim().min(1, 'Add a description.').max(2000),
+  title: visibleText(3, 'Title must be at least 3 characters.').max(120),
+  description: visibleText(1, 'Add a description.').max(2000),
   onedriveUrl: z
     .string()
     .trim()

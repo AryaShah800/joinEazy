@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { uuidField } from './common.js';
+import { uuidField, visibleText } from './common.js';
 
 export const createGroupSchema = z.object({
-  name: z.string().trim().min(2, 'Group name must be at least 2 characters.').max(60),
+  name: visibleText(2, 'Group name must be at least 2 characters.').max(60),
 });
 
 export const addMemberSchema = z.object({
