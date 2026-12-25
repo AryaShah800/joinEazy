@@ -1,48 +1,45 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Logo } from '@/components/Logo'
-import { Mono } from '@/components/ui/misc'
-import { SegmentedProgress, StatusBadge } from '@/components/status'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { Campus } from './Campus'
 
-const SAMPLE = [
-  { key: 'a', status: 'SUBMITTED', label: 'Relational Schema Design' },
-  { key: 'b', status: 'SUBMITTED', label: 'REST API Implementation' },
-  { key: 'c', status: 'ACKNOWLEDGED', label: 'React Dashboard UI' },
-  { key: 'd', status: 'PENDING', label: 'System Design Report' },
-] as const
+// Keep the register, fields and actions on the same column lines.
+export const authRow = 'grid gap-x-6 gap-y-5 md:grid-cols-[1fr_1fr_12rem] lg:gap-x-10 lg:grid-cols-[1fr_1fr_14rem]'
+export const authInput = 'h-12 border-slate-400 bg-slate-900/40 text-white placeholder:text-slate-400 hover:border-white focus-visible:border-white aria-invalid:border-rose-300'
+export const authSubmit = 'min-h-12 justify-between bg-white px-5 text-base text-navy hover:bg-indigo-100 active:bg-indigo-200 md:mt-[26px]'
 
-export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
-  usePageTitle(title)
+interface Props {
+  title: string
+  registering: boolean
+  children: ReactNode
+}
+
+export function AuthLayout({ title, registering, children }: Props) {
+  usePageTitle(title === 'Sign in' ? 'Sign in to Joineazy' : title)
+
   return (
-    <main className="grid min-h-dvh bg-white lg:grid-cols-[48%_52%]">
-      <div className="flex min-w-0 flex-col">
-        <div className="flex min-h-20 items-center px-6 sm:px-12 lg:min-h-24">
-          <Logo />
-        </div>
-        <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col px-6 py-10 sm:justify-center lg:pb-28">
-          <h1 className="page-title">{title}</h1>
-          <div className="mt-7 [&_input]:h-12 [&_button]:min-h-12">{children}</div>
+    <main className="on-dark flex min-h-dvh flex-col bg-navy text-white">
+      <div className="px-5 sm:px-10 lg:px-16">
+        <header className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-3 border-b border-white/20 py-4 md:py-5">
+          <Logo inverse />
+          <Link
+            to={registering ? '/login' : '/register'}
+            className="inline-flex min-h-11 items-center text-[13px] font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-white sm:text-sm"
+          >
+            {registering ? 'Sign in' : 'Create an account'}
+          </Link>
+        </header>
+        {/* Keep the register still when Google, validation or the cold-start notice appears. */}
+        <div className="mx-auto max-w-[1120px] pt-8 pb-5 md:pt-[clamp(2rem,22vh_-_8rem,6rem)] [&_label]:text-white [&_.text-muted]:text-slate-300 [&_.text-rose-600]:text-rose-300">
+          <h1 className="border-b-2 border-white/70 pb-5 text-[2.5rem] leading-[1.08] font-bold tracking-[-0.045em] md:pb-7 md:text-[clamp(3rem,5vw,4rem)]">
+            {title}
+            <span aria-hidden className="ml-[0.07em] inline-block size-[0.16em] rounded-full bg-[#f3a76b]" />
+          </h1>
+          {children}
         </div>
       </div>
-      <aside className="hidden min-w-0 items-center justify-center bg-navy px-10 py-16 text-white lg:flex">
-        <div className="w-full max-w-lg">
-          <section className="rounded-lg bg-white p-6 text-ink">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="section-heading">Alpha Builders</h3>
-              <p className="text-muted"><Mono className="font-semibold text-ink">2/4</Mono> submitted</p>
-            </div>
-            <SegmentedProgress segments={[...SAMPLE]} className="mt-3 mb-5" />
-            <ul className="divide-y divide-line">
-              {SAMPLE.map((item) => (
-                <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-3 last:pb-0">
-                  <span className="font-medium">{item.label}</span>
-                  <StatusBadge status={item.status} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </aside>
+      <Campus />
     </main>
   )
 }

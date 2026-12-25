@@ -1,10 +1,11 @@
+import { ArrowRight } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useAuth, type RegisterInput } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { ApiError } from '@/lib/api'
-import { AuthLayout } from './AuthLayout'
+import { authInput, authRow, authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
 
 type Errors = Partial<Record<keyof RegisterInput | 'form', string>>
@@ -66,16 +67,16 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Create a student account">
-      <GoogleAuth text="signup_with">
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <GoogleAuth text="signup_with">
+      <form onSubmit={onSubmit} className={`${authRow} items-start pt-6 md:gap-y-8 md:pt-10`} noValidate>
         <Field label="Full name" error={errors.fullName}>
-          {(props) => <Input {...props} autoComplete="name" maxLength={80} value={input.fullName} onChange={set('fullName')} />}
+          {(props) => <Input {...props} className={authInput} autoComplete="name" maxLength={80} value={input.fullName} onChange={set('fullName')} />}
         </Field>
         <Field label="Email" error={errors.email}>
           {(props) => (
             <Input
               {...props}
+              className={authInput}
               type="email"
               autoComplete="email"
               placeholder="you@joineazy.edu"
@@ -84,32 +85,25 @@ export function RegisterPage() {
             />
           )}
         </Field>
-        <Field label="Student ID" error={errors.studentCode}>
+        <Field label="Student ID" error={errors.studentCode} className="md:col-start-1">
           {(props) => (
-            <Input {...props} className="font-mono uppercase" placeholder="ST-201" value={input.studentCode} onChange={set('studentCode')} />
+            <Input {...props} className={`${authInput} font-mono uppercase`} placeholder="ST-201" value={input.studentCode} onChange={set('studentCode')} />
           )}
         </Field>
         <Field label="Password" error={errors.password} hint="At least 8 characters.">
           {(props) => (
-            <Input {...props} type="password" autoComplete="new-password" value={input.password} onChange={set('password')} />
+            <Input {...props} className={authInput} type="password" autoComplete="new-password" value={input.password} onChange={set('password')} />
           )}
         </Field>
+        <Button type="submit" className={authSubmit} loading={pending}>
+          Create account <ArrowRight aria-hidden />
+        </Button>
         {errors.form && (
-          <p role="alert" className="text-sm text-rose-600">
+          <p role="alert" className="text-sm text-rose-600 md:col-span-full">
             {errors.form}
           </p>
         )}
-        <Button type="submit" className="w-full" loading={pending}>
-          Create account
-        </Button>
       </form>
-      </GoogleAuth>
-      <p className="mt-6 text-center text-sm text-muted">
-        Already registered?{' '}
-        <Link to="/login" className="inline-flex min-h-10 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-ink">
-          Sign in
-        </Link>
-      </p>
-    </AuthLayout>
+    </GoogleAuth>
   )
 }

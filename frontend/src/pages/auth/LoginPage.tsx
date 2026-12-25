@@ -1,14 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, GraduationCap, ServerCog, UserRound } from 'lucide-react'
+import { ArrowRight, ServerCog } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { pathAfterSignIn, useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { useSlowFlag } from '@/hooks/useSlowFlag'
 import { ApiError, apiFetch } from '@/lib/api'
-import { AuthLayout } from './AuthLayout'
+import { authInput, authRow, authSubmit } from './AuthLayout'
 import { GoogleAuth } from './GoogleAuth'
+import { Portrait } from './Portrait'
+
+const TEACHES = [
+  { code: 'CS301', color: 'course-blue', title: 'Full-Stack Engineering' },
+  { code: 'CS340', color: 'course-violet', title: 'Database Systems' },
+]
+const STUDIES = [...TEACHES, { code: 'DS210', color: 'course-ocean', title: 'Data Visualization' }]
 
 const DEMO = {
   professor: { email: 'prof@joineazy.edu', password: 'Prof@1234' },
@@ -64,43 +71,68 @@ export function LoginPage() {
     signIn(DEMO[kind], kind)
   }
 
+  const notice = slow && (
+    <div role="status" className="mt-4 flex gap-2 text-muted">
+      <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <p>The server is starting up. This can take up to a minute.</p>
+    </div>
+  )
+
   return (
-    <AuthLayout title="Sign in to Joineazy">
-      {slow && (
-        <div role="status" className="mb-5 flex gap-3 border-b border-line pb-4 text-muted">
-          <ServerCog className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>The server is starting up. This can take up to a minute.</p>
-        </div>
-      )}
+    <GoogleAuth notice={notice}>
+      <ul aria-label="Demo accounts" className="divide-y divide-white/20 border-b border-white/50">
+        {(['student', 'professor'] as const).map((role) => {
+          const student = role === 'student'
+          const courses = student ? STUDIES : TEACHES
+          return (
+            <li
+              key={role}
+              className={`group relative ${authRow} items-center py-5 max-md:grid-cols-[1fr_min(46%,9.5rem)] max-md:gap-x-2 sm:max-md:grid-cols-[1fr_12rem] md:min-h-[clamp(7rem,14vh,8.5rem)]`}
+            >
+              <div className="flex items-center gap-2.5 lg:gap-5">
+                <Portrait role={role} />
+                <div>
+                  <div className="text-base leading-tight font-semibold tracking-tight sm:text-xl lg:text-2xl xl:text-[28px]">
+                    {student ? 'Aarav Mehta' : 'Dr. Priya Nair'}
+                  </div>
+                  {student && <div className="mt-1 font-mono text-xs text-slate-300 md:text-sm">ST-101</div>}
+                  <div className="mt-1 flex flex-wrap gap-x-1.5 text-xs md:hidden">
+                    {courses.map(({ code, color }) => (
+                      <span key={code} className={`course-code ${color}`}>{code}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <ul className="hidden gap-1 border-l border-white/20 pl-5 text-slate-200 md:grid lg:pl-6 xl:text-base">
+                {courses.map(({ code, color, title }) => (
+                  <li key={code} className="flex gap-3">
+                    <span className={`course-code w-14 shrink-0 ${color}`}>{code}</span>
+                    {title}
+                  </li>
+                ))}
+              </ul>
+              <Button
+                className={`min-h-12 justify-between gap-1.5 px-2.5 text-[13px] text-navy after:absolute after:inset-0 hover:bg-white active:bg-slate-200 sm:px-5 sm:text-base ${student ? 'bg-[#adcaff]' : 'bg-[#f3a76b]'}`}
+                onClick={() => signInAsDemo(role)}
+                loading={pending === role}
+                disabled={pending !== null}
+              >
+                {student ? 'Demo student' : 'Demo professor'}
+                {pending !== role && (
+                  <ArrowRight aria-hidden className="transition-transform group-hover:translate-x-1 group-focus-within:translate-x-1 max-[360px]:hidden" />
+                )}
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
 
-      <GoogleAuth>
-      <div className="grid gap-3 min-[360px]:grid-cols-2 [&_button]:px-1 [&_button]:text-[13px] sm:[&_button]:text-sm">
-        <Button variant="secondary" onClick={() => signInAsDemo('student')} loading={pending === 'student'} disabled={pending !== null}>
-          <UserRound />
-          Demo student
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => signInAsDemo('professor')}
-          loading={pending === 'professor'}
-          disabled={pending !== null}
-        >
-          <GraduationCap />
-          Demo professor
-        </Button>
-      </div>
-
-      <div className="my-6 flex items-center gap-3 text-xs text-muted">
-        <span className="h-px flex-1 bg-line" />
-        or
-        <span className="h-px flex-1 bg-line" />
-      </div>
-
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className={`${authRow} items-start pt-7 md:pt-10`} noValidate>
         <Field label="Email" error={fieldErrors.email}>
           {(props) => (
             <Input
               {...props}
+              className={authInput}
               type="email"
               autoComplete="email"
               value={email}
@@ -117,6 +149,7 @@ export function LoginPage() {
           {(props) => (
             <Input
               {...props}
+              className={authInput}
               type="password"
               autoComplete="current-password"
               value={password}
@@ -128,23 +161,20 @@ export function LoginPage() {
             />
           )}
         </Field>
+        <Button
+          type="submit"
+          className={authSubmit}
+          loading={pending === 'form'}
+          disabled={pending !== null}
+        >
+          Sign in <ArrowRight aria-hidden />
+        </Button>
         {error && (
-          <p role="alert" className="text-sm text-rose-600">
+          <p role="alert" className="text-sm text-rose-600 md:col-span-full">
             {error}
           </p>
         )}
-        <Button type="submit" className="w-full" loading={pending === 'form'} disabled={pending !== null}>
-          Sign in <ArrowRight />
-        </Button>
       </form>
-      </GoogleAuth>
-
-      <p className="mt-6 text-center text-sm text-muted">
-        New student?{' '}
-        <Link to="/register" className="inline-flex min-h-10 items-center font-semibold text-indigo-600 underline underline-offset-4 hover:text-ink">
-          Create an account
-        </Link>
-      </p>
-    </AuthLayout>
+    </GoogleAuth>
   )
 }
