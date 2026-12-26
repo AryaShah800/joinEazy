@@ -6,7 +6,7 @@ many students each has, and who has submitted.
 
 ![A group leader acknowledges the upload, then confirms the submission for the whole group](docs/screenshots/leader-sign-off.gif)
 
-> Built as a task submission for Joineazy (Task 2); not an official Joineazy product.
+> Built as a task submission for Joineazy (Round 2); not an official Joineazy product.
 
 | | |
 |---|---|
@@ -246,7 +246,7 @@ Rules the database enforces itself, not just the code:
 - Individual work always goes to everyone enrolled.
 
 Migrations are plain SQL in `backend/src/db/migrations/`, applied once each in a transaction and recorded in
-`schema_migrations`. `003_courses.sql` upgrades a Task 1 database in place: existing groups, assignments and submissions
+`schema_migrations`. `003_courses.sql` upgrades a Round 1 database in place: existing groups, assignments and submissions
 move into CS301, and a test covers that upgrade. The seed only adds what's missing; `--refresh-dates` moves the demo
 deadlines, and `--reset` empties the tables first (local use only).
 
